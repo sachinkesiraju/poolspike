@@ -8,6 +8,8 @@ reproduces the published numbers game for game.
   greedy        bundled baseline: easiest geometric pot, no search
   lite          EV search, budget preset
   ev            noise-aware expected-value search (pool8/policy.py, POLICY.md)
+  ev:K          EV with its search scaled by K: shortlist, finalists and noisy
+                samples per pot and per safety, each x K, rounded
   cc[:mult]     CueCard rebuild (ref/cuecard.py); mult scales its search budget
   poolspike     Poolspike: the one-ply search below, then stroke refinement of
                 every finalist on shared noise draws (ref/poolspike_search.py,
@@ -43,6 +45,14 @@ def make(spec: str, seed: int, seat: str, role: str = "a"):
     s = _seed(seed, seat, role)
     if spec in ("greedy", "lite", "ev"):
         return ENV.make_policy(spec)
+    if spec.startswith("ev:"):
+        from dataclasses import replace
+        import policy as P
+        k, base = float(spec[3:]), P.PRESETS["ev"]
+        P.PRESETS[spec] = replace(base, shortlist=round(base.shortlist * k), finalists=round(base.finalists * k),
+                                  n_pot_mc=round(base.n_pot_mc * k), n_safe_mc=round(base.n_safe_mc * k))
+        os.environ["POOL_WORKERS"] = "1"
+        return ENV.search_policy(spec)
     if spec == "cc" or spec.startswith("cc:"):
         import cuecard
         return cuecard.CueCard(spec, seed=s).act

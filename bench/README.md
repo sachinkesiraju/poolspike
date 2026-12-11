@@ -127,7 +127,7 @@ for game. Use fresh seed ranges when you test a new agent; two results whose
 intervals overlap are not a proven difference. One game takes one core;
 `--workers` games run in parallel.
 
-Agent specs: `greedy`, `lite`, `ev`, `cc` / `cc:<budget multiplier>`,
+Agent specs: `greedy`, `lite`, `ev` / `ev:<budget multiplier>`, `cc` / `cc:<budget multiplier>`,
 `poolspike` (alias `refine_all`), `oneply`, `oneply:L,T,N0,N1` (`oneply_x` =
 `oneply:10,16,8,120`), `rla_late`, `n5:<weights.npz>`, `py:<file.py>:<factory>`.
 
@@ -137,7 +137,9 @@ Agent specs: `greedy`, `lite`, `ev`, `cc` / `cc:<budget multiplier>`,
 * **ev** (`pool8/policy.py`, `pool8/POLICY.md`): noise-aware expected-value
   search. Direct/bank/kick/combo lanes, a speed x draw/follow x english sweep,
   per-stroke aim solving, sampled outcomes under the table noise, an analytic
-  leave evaluator and race model. `lite` is its budget preset.
+  leave evaluator and race model. `lite` is its budget preset. `ev:K` scales
+  its search by K (shortlist, finalists and noisy samples per pot and per
+  safety, each x K, rounded), to give it the same CPU as an opponent.
 * **poolspike** (alias `refine_all`, its name in the logs;
   `ref/poolspike_search.py` + `ref/nets/poolspike.npz`): the one-ply search
   below with a shortlist of 9, then stroke refinement of every finalist: 6
