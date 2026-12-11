@@ -1,23 +1,25 @@
 """Poolspike-deep: Poolspike plus a search on its finalists, for when compute is cheap.
 
-Poolspike (poolspike_player.ShotNet5) builds candidate
-shots, plays each NOISY0 times with noise, shortlists TOP and plays those NOISY1
-more, then takes the best mean win chance. This player keeps all of that and the
-same judge, and adds two steps on the finalists:
+Poolspike (poolspike_player.ShotNet5) builds candidate shots, plays each NOISY0
+times with noise, shortlists TOP with its score net and plays those NOISY1 more.
+Poolspike-deep keeps all of that, the same judge and the same score net, widens
+the shortlist from 6 to 9, and refines the stroke of every finalist:
 
-1. Stroke refinement (every shot). Around the chosen pot, try speed +-0.6 m/s,
-   draw/follow +-0.3 R and side +-0.25 R, re-aiming each. All variants are scored
-   on the same 24 noise draws (common random numbers); a variant replaces the
-   stroke only if its paired gain beats 2 standard errors.
-2. Late-rack lookahead (4 or fewer of our balls left, the 8 counting as one).
-   The top 3 finalists are refined, then played 32 times with noise. For the
-   noisy executions that make the ball (up to 4 kept tables), the judge's value
-   is replaced by the value of our best next pot from that table: a light
-   search, then the pick is re-scored on fresh draws, so the max over noisy
-   estimates does not bias it upward.
+  Stroke refinement. Around each finalist, try speed +-0.6 m/s, draw/follow
+  +-0.3 R and side +-0.25 R, re-aiming each. All variants, and all finalists,
+  are scored on the same 24 noise draws (common random numbers); a variant
+  replaces a stroke only if its paired gain beats 2 standard errors. The
+  finalist with the highest refined mean win chance is played.
 
-About 3.9x Poolspike's CPU per decision, measured in the same games.
-`rla_late` in the logs (its development name).
+The same steps run on every shot: no lookahead and no ball-count rule. About 4x
+Poolspike's CPU per decision. `refine_all` in the logs.
+
+RefineLate is the earlier design (`rla_late` in the logs): refine only the best
+finalist and, with 4 or fewer of our balls left (the 8 counting as one), refine
+the top 3 and look two shots ahead: for the noisy executions that make the ball
+(up to 4 kept tables), the judge's value is replaced by the value of our best
+next pot from that table, re-scored on fresh draws so the max over noisy
+estimates does not bias it upward. Refining every finalist beat it at equal CPU.
 """
 import math
 import random
@@ -28,7 +30,8 @@ import numpy as np
 import poolspike_player as N5
 from shotnet import P
 
-LATE = 4                               # lookahead once this many of our balls (or fewer) are left
+SHORTLIST = 9                          # Poolspike-deep: finalists, every one refined (Poolspike keeps 6)
+LATE = 4                               # RefineLate: lookahead once this many of our balls (or fewer) are left
 REFINE_K = 24                          # common noise draws per stroke variant
 LA_TOP, LA_K, LA_KEEP = 3, 32, 4       # finalists, executions, made tables kept
 LA_LANES, LA_S, LA_SHORT, LA_RE = 3, 4, 3, 12   # the next-shot search
@@ -113,6 +116,53 @@ def best_next(st, me, opp, guess, tag):
 
 
 class PoolspikeDeep(N5.ShotNet5):
+    """Refine every finalist on every shot; play the best refined one."""
+
+    def __init__(self, w, seed=0):
+        super().__init__(w, seed=seed)
+        self.seed = seed
+        self.stats = {"decisions": 0, "switched": 0}
+
+    def act(self, turn):
+        top, N5.TOP = N5.TOP, SHORTLIST
+        try:
+            return self._act(turn)
+        finally:
+            N5.TOP = top
+
+    def _act(self, turn):
+        N5.VNET = self.vnet
+        if turn["phase"] == "break":
+            return N5.SN.break_wire(self.book, turn)
+        self.stats["decisions"] += 1
+        opts, st0, me, ctx = N5.options(turn)
+        if not opts:
+            return self.fallback(turn, st0, me, ctx)
+        for o in opts:
+            o.sample(N5.NOISY0)
+        s = self.score(np.array([o.vector() for o in opts]))
+        keep = [opts[i] for i in np.argsort(-s)[:N5.TOP]]
+        for o in keep:
+            o.refine()
+            o.sample(N5.NOISY0 + N5.NOISY1)
+        keep.sort(key=lambda o: -o.val / o.n)
+        seed = zlib.crc32(f"{self.seed}|{turn.get('shot_no', 0)}|fam".encode())
+        best, best_v = None, -1.0
+        for o in keep:
+            stroke, vals = refine_stroke(o, seed)
+            v = float(vals.mean())
+            if v > best_v:
+                best, best_v = (o, stroke), v
+        o, stroke = best
+        if stroke != o.stroke:
+            self.stats["switched"] += 1
+            return wire_for(o, stroke)
+        return o.wire
+
+
+class RefineLate(N5.ShotNet5):
+    """The earlier design: refine the best finalist; late in the rack, refine and look ahead on the top 3."""
+
     def __init__(self, w, seed=0):
         super().__init__(w, seed=seed)
         self.seed = seed

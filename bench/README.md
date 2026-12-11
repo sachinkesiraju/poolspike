@@ -19,7 +19,7 @@ pool8/                simulator + rules + game engine (vendored, pinned)
   PROTOCOL.md           wire format of turns and actions
 ref/                  reference agents (vendored)
   poolspike_player.py   Poolspike player (with shotnet.py, vnet.py support code)
-  poolspike_search.py   Poolspike-deep: Poolspike plus a finalist search
+  poolspike_search.py   Poolspike-deep: Poolspike plus stroke refinement of every finalist
   judge_net.py          Poolspike's learned judge
   nets/poolspike.npz    Poolspike weights
   cuecard.py, cc_data/  CueCard rebuild and its tables
@@ -128,7 +128,8 @@ intervals overlap are not a proven difference. One game takes one core;
 `--workers` games run in parallel.
 
 Agent specs: `greedy`, `lite`, `ev`, `cc` / `cc:<budget multiplier>`,
-`poolspike`, `poolspike-deep` (alias `rla_late`), `n5:<weights.npz>`, `py:<file.py>:<factory>`.
+`poolspike`, `poolspike:L,T,N0,N1` (`poolspike_x` = `poolspike:10,16,8,120`),
+`poolspike-deep` (alias `refine_all`), `rla_late`, `n5:<weights.npz>`, `py:<file.py>:<factory>`.
 
 ## Reference agents
 
@@ -143,10 +144,17 @@ Agent specs: `greedy`, `lite`, `ev`, `cc` / `cc:<budget multiplier>`,
   learned position judge (VNet2, trained by 19 rounds of self-play). It is a
   hybrid, not a pure net: the judge's inputs include EV's analytic evaluator
   and it still searches with simulations. About 3-4 s per decision on one core.
-* **poolspike-deep** (alias `rla_late`, its name in the logs;
-  `ref/poolspike_search.py`): `poolspike` plus stroke refinement of the chosen
-  shot on common noise draws and, with 4 or fewer of its balls left, a two-shot
-  lookahead on the top 3 shots. About 3.9x `poolspike`'s CPU per decision.
+* **poolspike:L,T,N0,N1**: `poolspike` with a larger search: L aim lanes,
+  shortlist T, N0 + N1 noisy plays (standard 5, 6, 4 + 20). `poolspike_x`
+  (10, 16, 8 + 120) is Poolspike given Poolspike-deep's CPU.
+* **poolspike-deep** (alias `refine_all`, its name in the logs;
+  `ref/poolspike_search.py`): `poolspike` with a shortlist of 9 and stroke
+  refinement of every finalist: 6 speed and spin variants of each, re-aimed, all
+  on the same 24 noise draws; it plays the finalist with the best refined win
+  chance. About 4x `poolspike`'s CPU per decision.
+* **rla_late** (`ref/poolspike_search.py`): Poolspike-deep's earlier design.
+  Stroke refinement of the chosen shot and, with 4 or fewer of its balls left,
+  a two-shot lookahead on the top 3 shots. About 3.9x `poolspike`'s CPU.
 * **cc** (`ref/cuecard.py`): a rebuild of CueCard, the 2008 Computer Olympiad
   champion (Archibald et al., IJCAI 2009), on this simulator: shot
   generation from PickPocket-style tables, Monte Carlo variants with 25 noisy

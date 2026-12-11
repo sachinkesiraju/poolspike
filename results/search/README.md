@@ -1,6 +1,7 @@
 # How Poolspike-deep's finalist search was chosen
 
-Every candidate change was played against Poolspike (`poolspike`). Each game is
+Every candidate change was played against Poolspike (`poolspike`), and the last
+ones against Poolspike-deep's earlier design (`rla_late`). Each game is
 one line in a `.jsonl` file. Fields: seed, seat, agents `a` (the challenger)
 and `b`, score for `a` (win 1, loss 0), how the game ended, per-side shot
 counts, and each side's CPU time and decisions (`cpu_a`, `dec_a`, `cpu_b`,
@@ -44,8 +45,24 @@ measured in the same games.
 | fast_vs_cc (fixed) | fast | cc | 400 | 0.545 ± 0.049 | 1.30 | 600000–600199 |
 | opp_lookahead_vs_deep | c3_opp | rla_late | 279 | 0.489 ± 0.046 | 1.24 | 830000–830139 |
 | refine2_vs_deep | c3_hill | rla_late | 419 | 0.519 ± 0.041 | 1.17 | 830000–830210 |
+| **refine_all_vs_rla_late** (fixed) | refine_all | rla_late | 1000 | **0.510 ± 0.029** | 0.97 | 993000–993499 |
+| **refine_all_vs_poolspike_x** (fixed) | refine_all | poolspike_x | 1000 | **0.588 ± 0.028** | 0.98 | 994000–994499 |
 
-`la` and `c3_hill` were stopped before the test decided.
+`la` and `c3_hill` were stopped before the test decided. The shortlist size for
+`refine_all` was set from a 40-game pilot that refined only the top 3 (seeds
+992000–992019, not reported); the two fixed runs used fresh seeds.
+
+## Luck pricing
+
+The two `refine_all` runs also record `luck`. For every shot, it is the
+judge's value of what actually happened minus the mean value of 16 other noisy
+executions of the same stroke from the same table, drawn from a separate
+random stream so the game itself is unchanged. Its expectation is zero
+whatever the judge, so the score minus `luck.a` (A's total luck minus B's) is
+an unbiased score with less variance: one luck-adjusted game is worth about
+2.4 plain games here. Luck-adjusted, `refine_all` scores 0.581 ± 0.018 against
+`poolspike_x` and 0.520 ± 0.019 against `rla_late`. The idea is from
+[jvstokes/catan](https://github.com/jvstokes/catan).
 
 ## The challengers
 
@@ -65,17 +82,21 @@ All of them use Poolspike's judge and candidate generation unless stated.
 - **la:** lookahead on the top 3 on every shot, without refinement.
 - **rla:** refinement and lookahead on the top 3 on every shot.
 - **rla_late:** refinement of the best shot; with 4 or fewer balls left,
-  refinement and lookahead on the top 3. **This is Poolspike-deep**
-  (`poolspike/poolspike_search.py`).
-- **poolspike_x:** Poolspike with a larger search at the same CPU as `rla_late`: 10 aim
-  lanes, shortlist 16, 8 + 120 noisy plays (Poolspike: 5, 6, 4 + 20).
-- **c3_opp:** Poolspike-deep, plus a lookahead on the opponent's best reply for the
-  tables where its ball misses.
+  refinement and lookahead on the top 3. Poolspike-deep's earlier design
+  (`RefineLate` in `poolspike/poolspike_search.py`).
+- **refine_all:** shortlist 9 instead of 6, and refinement of every finalist on
+  every shot, all on the same 24 noise draws; no lookahead, no ball-count rule.
+  **This is Poolspike-deep** (`PoolspikeDeep` in `poolspike/poolspike_search.py`).
+- **poolspike_x:** Poolspike with a larger search at the same CPU as `rla_late`
+  and `refine_all`: 10 aim lanes, shortlist 16, 8 + 120 noisy plays (Poolspike:
+  5, 6, 4 + 20). Bench spec `poolspike_x`, or `poolspike:10,16,8,120`.
+- **c3_opp:** the earlier design, plus a lookahead on the opponent's best reply
+  for the tables where its ball misses.
 - **fast:** Poolspike with a cut-down search (4 aim lanes, shortlist 3, 3 + 6
   noisy plays) plus refinement on 12 draws, sized to CueCard's CPU per shot.
   Played against CueCard, not Poolspike.
-- **c3_hill:** Poolspike-deep, plus a second round of refinement at half the step
-  size around the best variant.
+- **c3_hill:** the earlier design, plus a second round of refinement at half the
+  step size around the best variant.
 
 ## The diagnosis
 
@@ -83,4 +104,4 @@ All of them use Poolspike's judge and candidate generation unless stated.
 each shot it records the judge's win chance for the shooter before and after
 the shot, the balls left and the outcome. Of the win chance the shooter lost
 through its own shots, 43.2% was lost with 1–2 of its balls left and 28.1%
-with 3–4. That 71% is why the lookahead runs late in the rack.
+with 3–4. That 71% is why the earlier design's lookahead ran late in the rack.

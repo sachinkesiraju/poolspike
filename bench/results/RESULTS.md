@@ -10,10 +10,10 @@ per shot. Overlapping intervals are not a proven difference.
 |---|---|---|---|---|---|---|---|---|---|
 | cc | greedy | ours / ours | 100 | 0.940 +- 0.047 | 88.7% | 69.0% | 4.0% | 16.9% | 601500-601549 |
 | cc | ev | ours / ours | 300 | 0.500 +- 0.057 | 88.7% | 90.2% | 3.7% | 4.4% | 601000-601149 |
-| poolspike-deep | cc | ours / ours | 1000 | 0.666 +- 0.029 | 92.5% | 88.3% | 2.3% | 3.9% | 600000-600499 |
-| poolspike-deep | cc | icga2008 / icga | 400 | 0.688 +- 0.045 | 95.1% | 90.3% | 1.8% | 4.2% | 602000-602199 |
-| poolspike-deep | ev | ours / ours | 1000 | 0.662 +- 0.029 | 92.1% | 89.4% | 2.1% | 3.8% | 110000-110499 |
-| poolspike-deep | cc:5 | ours / ours | 400 | 0.590 +- 0.048 | 91.9% | 89.1% | 2.8% | 2.9% | 600000-600199 |
+| rla_late | cc | ours / ours | 1000 | 0.666 +- 0.029 | 92.5% | 88.3% | 2.3% | 3.9% | 600000-600499 |
+| rla_late | cc | icga2008 / icga | 400 | 0.688 +- 0.045 | 95.1% | 90.3% | 1.8% | 4.2% | 602000-602199 |
+| rla_late | ev | ours / ours | 1000 | 0.662 +- 0.029 | 92.1% | 89.4% | 2.1% | 3.8% | 110000-110499 |
+| rla_late | cc:5 | ours / ours | 400 | 0.590 +- 0.048 | 91.9% | 89.1% | 2.8% | 2.9% | 600000-600199 |
 | poolspike | cc | ours / ours | 1000 | 0.583 +- 0.031 | 90.8% | 88.6% | 2.5% | 3.6% | 600000-600499 |
 | poolspike | cc | icga2008 / icga | 400 | 0.590 +- 0.048 | 93.4% | 90.6% | 2.6% | 3.7% | 602000-602199 |
 | poolspike | ev | icga2008 / icga | 300 | 0.600 +- 0.055 | 92.7% | 91.1% | 2.4% | 3.0% | 602000-602149 |
@@ -69,10 +69,10 @@ its ranking holds bin by bin (ICGA: predicted 0.53 -> won 0.59, 0.70 -> 0.77,
 ```
 python -B match.py cc greedy --seeds 601500 601550 --out cc_vs_greedy.jsonl
 python -B match.py cc ev     --seeds 601000 601150 --out cc_vs_ev.jsonl
-python -B match.py poolspike-deep cc   --seeds 600000 600500 --out deep_vs_cc.jsonl
-python -B match.py poolspike-deep cc   --seeds 602000 602200 --noise icga2008 --rules icga --out icga_deep_vs_cc.jsonl
-python -B match.py poolspike-deep ev   --seeds 110000 110500 --out deep_vs_ev.jsonl
-python -B match.py poolspike-deep cc:5 --seeds 600000 600200 --out deep_vs_cc5.jsonl
+python -B match.py rla_late cc   --seeds 600000 600500 --out deep_vs_cc.jsonl
+python -B match.py rla_late cc   --seeds 602000 602200 --noise icga2008 --rules icga --out icga_deep_vs_cc.jsonl
+python -B match.py rla_late ev   --seeds 110000 110500 --out deep_vs_ev.jsonl
+python -B match.py rla_late cc:5 --seeds 600000 600200 --out deep_vs_cc5.jsonl
 python -B match.py poolspike cc    --seeds 600000 600500 --out poolspike_vs_cc.jsonl
 python -B match.py poolspike cc    --seeds 602000 602200 --noise icga2008 --rules icga --out icga_poolspike_vs_cc.jsonl
 python -B match.py poolspike ev    --seeds 602000 602150 --noise icga2008 --rules icga --out icga_poolspike_vs_ev.jsonl
@@ -80,14 +80,19 @@ python -B match.py poolspike cc:4  --seeds 604000 604100 --out poolspike_vs_cc4.
 python -B match.py poolspike cc:4  --seeds 604100 604600 --out poolspike_vs_cc4_1k.jsonl
 ```
 
-`poolspike-deep` is Poolspike plus the finalist search (`ref/poolspike_search.py`;
-`rla_late` in its logs). Its logs come from the development harness (`run.py`),
-which seeds the agents exactly as `match.py` does and also records each side's
-CPU time (`cpu_a`, `dec_a`, ...); `match.py poolspike-deep ...` replays them
-move for move. CPU per decision in its main match: 12.9 s vs cc's 2.45 s (one
-core of a 10-core Mac mini running 7-9 games at once); against `cc:5`,
-14.6 s vs 12.5 s. How games ended, poolspike-deep vs cc: it legally pocketed the 8 in
-645 games, cc in 320; it lost 9 by pocketing the 8 early, cc 16.
+`rla_late` is Poolspike-deep's earlier design (`RefineLate` in
+`ref/poolspike_search.py`): stroke refinement of the chosen shot and, with 4 or
+fewer balls left, a two-shot lookahead on the top 3. The current
+`poolspike-deep` (refinement of every finalist; `refine_all` in its logs) beat
+it at equal CPU and has not been played against `cc` or `ev`; its matches are
+in `results/search/` at the repository root. The `rla_late` logs come from the
+development harness (`run.py`), which seeds the agents exactly as `match.py`
+does and also records each side's CPU time (`cpu_a`, `dec_a`, ...);
+`match.py rla_late ...` replays them move for move. CPU per decision in its
+main match: 12.9 s vs cc's 2.45 s (one core of a 10-core Mac mini running 7-9
+games at once); against `cc:5`, 14.6 s vs 12.5 s. How games ended, rla_late vs
+cc: it legally pocketed the 8 in 645 games, cc in 320; it lost 9 by pocketing
+the 8 early, cc 16.
 
 Per-game logs are in this folder. CueCard's build, parameters, sources and
 deviations: `CUECARD.md`.
