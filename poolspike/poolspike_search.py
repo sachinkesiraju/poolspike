@@ -1,9 +1,10 @@
-"""Poolspike-deep: Poolspike plus a search on its finalists, for when compute is cheap.
+"""Poolspike: the one-ply search plus stroke refinement of every finalist.
 
-Poolspike (poolspike_player.ShotNet5) builds candidate shots, plays each NOISY0
-times with noise, shortlists TOP with its score net and plays those NOISY1 more.
-Poolspike-deep keeps all of that, the same judge and the same score net, widens
-the shortlist from 6 to 9, and refines the stroke of every finalist:
+The one-ply search (poolspike_player.ShotNet5, spec `oneply`) builds candidate
+shots, plays each NOISY0 times with noise, shortlists TOP with its score net and
+plays those NOISY1 more. Poolspike keeps all of that, the same judge and the
+same score net, widens the shortlist from 6 to 9, and refines the stroke of
+every finalist:
 
   Stroke refinement. Around each finalist, try speed +-0.6 m/s, draw/follow
   +-0.3 R and side +-0.25 R, re-aiming each. All variants, and all finalists,
@@ -12,9 +13,9 @@ the shortlist from 6 to 9, and refines the stroke of every finalist:
   finalist with the highest refined mean win chance is played.
 
 The same steps run on every shot: no lookahead and no ball-count rule. About 4x
-Poolspike's CPU per decision. `refine_all` in the logs.
+the one-ply search's CPU per decision. `refine_all` in the logs.
 
-RefineLate is the earlier design (`rla_late` in the logs): refine only the best
+RefineLate is an earlier version (`rla_late` in the logs): refine only the best
 finalist and, with 4 or fewer of our balls left (the 8 counting as one), refine
 the top 3 and look two shots ahead: for the noisy executions that make the ball
 (up to 4 kept tables), the judge's value is replaced by the value of our best
@@ -30,7 +31,7 @@ import numpy as np
 import poolspike_player as N5
 from shotnet import P
 
-SHORTLIST = 9                          # Poolspike-deep: finalists, every one refined (Poolspike keeps 6)
+SHORTLIST = 9                          # Poolspike: finalists, every one refined (the one-ply search keeps 6)
 LATE = 4                               # RefineLate: lookahead once this many of our balls (or fewer) are left
 REFINE_K = 24                          # common noise draws per stroke variant
 LA_TOP, LA_K, LA_KEEP = 3, 32, 4       # finalists, executions, made tables kept
@@ -115,7 +116,7 @@ def best_next(st, me, opp, guess, tag):
     return float(v.mean())
 
 
-class PoolspikeDeep(N5.ShotNet5):
+class Poolspike(N5.ShotNet5):
     """Refine every finalist on every shot; play the best refined one."""
 
     def __init__(self, w, seed=0):
@@ -161,7 +162,7 @@ class PoolspikeDeep(N5.ShotNet5):
 
 
 class RefineLate(N5.ShotNet5):
-    """The earlier design: refine the best finalist; late in the rack, refine and look ahead on the top 3."""
+    """An earlier version: refine the best finalist; late in the rack, refine and look ahead on the top 3."""
 
     def __init__(self, w, seed=0):
         super().__init__(w, seed=seed)

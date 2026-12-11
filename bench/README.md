@@ -18,8 +18,8 @@ pool8/                simulator + rules + game engine (vendored, pinned)
   rl/env.py             PoolEnv: single-agent env over engine.Match
   PROTOCOL.md           wire format of turns and actions
 ref/                  reference agents (vendored)
-  poolspike_player.py   Poolspike player (with shotnet.py, vnet.py support code)
-  poolspike_search.py   Poolspike-deep: Poolspike plus stroke refinement of every finalist
+  poolspike_player.py   Poolspike's one-ply search (with shotnet.py, vnet.py support code)
+  poolspike_search.py   Poolspike: the one-ply search plus stroke refinement of every finalist
   judge_net.py          Poolspike's learned judge
   nets/poolspike.npz    Poolspike weights
   cuecard.py, cc_data/  CueCard rebuild and its tables
@@ -128,8 +128,8 @@ intervals overlap are not a proven difference. One game takes one core;
 `--workers` games run in parallel.
 
 Agent specs: `greedy`, `lite`, `ev`, `cc` / `cc:<budget multiplier>`,
-`poolspike`, `poolspike:L,T,N0,N1` (`poolspike_x` = `poolspike:10,16,8,120`),
-`poolspike-deep` (alias `refine_all`), `rla_late`, `n5:<weights.npz>`, `py:<file.py>:<factory>`.
+`poolspike` (alias `refine_all`), `oneply`, `oneply:L,T,N0,N1` (`oneply_x` =
+`oneply:10,16,8,120`), `rla_late`, `n5:<weights.npz>`, `py:<file.py>:<factory>`.
 
 ## Reference agents
 
@@ -138,30 +138,32 @@ Agent specs: `greedy`, `lite`, `ev`, `cc` / `cc:<budget multiplier>`,
   search. Direct/bank/kick/combo lanes, a speed x draw/follow x english sweep,
   per-stroke aim solving, sampled outcomes under the table noise, an analytic
   leave evaluator and race model. `lite` is its budget preset.
-* **poolspike** (`ref/poolspike_player.py` + `ref/nets/poolspike.npz`):
-  Hand-written candidate generation and fine aim, 24 noisy
-  simulations per shortlisted shot, choosing the best mean win chance under a
-  learned position judge (VNet2, trained by 19 rounds of self-play). It is a
-  hybrid, not a pure net: the judge's inputs include EV's analytic evaluator
-  and it still searches with simulations. About 3-4 s per decision on one core.
-* **poolspike:L,T,N0,N1**: `poolspike` with a larger search: L aim lanes,
-  shortlist T, N0 + N1 noisy plays (standard 5, 6, 4 + 20). `poolspike_x`
-  (10, 16, 8 + 120) is Poolspike given Poolspike-deep's CPU.
-* **poolspike-deep** (alias `refine_all`, its name in the logs;
-  `ref/poolspike_search.py`): `poolspike` with a shortlist of 9 and stroke
-  refinement of every finalist: 6 speed and spin variants of each, re-aimed, all
-  on the same 24 noise draws; it plays the finalist with the best refined win
-  chance. About 4x `poolspike`'s CPU per decision.
-* **rla_late** (`ref/poolspike_search.py`): Poolspike-deep's earlier design.
+* **poolspike** (alias `refine_all`, its name in the logs;
+  `ref/poolspike_search.py` + `ref/nets/poolspike.npz`): the one-ply search
+  below with a shortlist of 9, then stroke refinement of every finalist: 6
+  speed and spin variants of each, re-aimed, all on the same 24 noise draws; it
+  plays the finalist with the best refined win chance. About 12 s per decision
+  on one core, about 4x `oneply`.
+* **oneply** (`ref/poolspike_player.py` + `ref/nets/poolspike.npz`):
+  Poolspike's one-ply search alone. Hand-written candidate generation and fine
+  aim, 24 noisy simulations per shortlisted shot, choosing the best mean win
+  chance under a learned position judge (VNet2, trained by 19 rounds of
+  self-play). It is a hybrid, not a pure net: the judge's inputs include EV's
+  analytic evaluator and it still searches with simulations. About 3-4 s per
+  decision on one core.
+* **oneply:L,T,N0,N1**: `oneply` with a larger search: L aim lanes, shortlist
+  T, N0 + N1 noisy plays (standard 5, 6, 4 + 20). `oneply_x` (10, 16, 8 + 120)
+  is the one-ply search given Poolspike's CPU.
+* **rla_late** (`ref/poolspike_search.py`): an earlier version of Poolspike.
   Stroke refinement of the chosen shot and, with 4 or fewer of its balls left,
-  a two-shot lookahead on the top 3 shots. About 3.9x `poolspike`'s CPU.
+  a two-shot lookahead on the top 3 shots. About 3.9x `oneply`'s CPU.
 * **cc** (`ref/cuecard.py`): a rebuild of CueCard, the 2008 Computer Olympiad
   champion (Archibald et al., IJCAI 2009), on this simulator: shot
   generation from PickPocket-style tables, Monte Carlo variants with 25 noisy
   samples, state clustering, a second search level (repeat search early, a
   noiseless search to the end late), last-resort shots, a precomputed break,
   grid-and-hill-climb ball in hand. Its search budget is scaled down to about
-  Poolspike's compute; every parameter and deviation is documented at the top
+  the one-ply search's compute; every parameter and deviation is documented at the top
   of the file. `cc:4` gives it four times the budget and breadth. Tables are
   rebuilt per noise model with `python -B ref/cuecard.py build` (under `POOL_NOISE`).
 

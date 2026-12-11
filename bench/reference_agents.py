@@ -9,16 +9,17 @@ reproduces the published numbers game for game.
   lite          EV search, budget preset
   ev            noise-aware expected-value search (pool8/policy.py, POLICY.md)
   cc[:mult]     CueCard rebuild (ref/cuecard.py); mult scales its search budget
-  poolspike     Poolspike: hand-written candidates + noisy simulations, judged
-                by a value net trained by 19 rounds of self-play
-                (ref/poolspike_player.py, weights ref/nets/poolspike.npz).
-  poolspike:L,T,N0,N1  Poolspike with a larger search: L aim lanes, shortlist T,
-                N0 + N1 noisy plays (standard: 5,6,4,20). `poolspike_x` is
-                poolspike:10,16,8,120, Poolspike at Poolspike-deep's CPU.
-  poolspike-deep  Poolspike plus stroke refinement of every finalist on shared
-                noise draws (ref/poolspike_search.py), about 4x the CPU.
-                `refine_all`, its name in the logs, is an alias.
-  rla_late      Poolspike-deep's earlier design: refine the best shot; with 4 or
+  poolspike     Poolspike: the one-ply search below, then stroke refinement of
+                every finalist on shared noise draws (ref/poolspike_search.py,
+                weights ref/nets/poolspike.npz). `refine_all`, its name in the
+                logs, is an alias.
+  oneply        Poolspike's one-ply search alone: hand-written candidates + noisy
+                simulations, judged by a value net trained by 19 rounds of
+                self-play (ref/poolspike_player.py). About a quarter of the CPU.
+  oneply:L,T,N0,N1  the one-ply search with a larger search: L aim lanes,
+                shortlist T, N0 + N1 noisy plays (standard: 5,6,4,20).
+                `oneply_x` is oneply:10,16,8,120, at Poolspike's CPU.
+  rla_late      an earlier version of Poolspike: refine the best shot; with 4 or
                 fewer balls left, refine the top 3 and look two shots ahead.
   n5:<npz>      any ShotNet5 weights file
   py:<file.py>:<factory>   your agent: factory(seed=int, seat=str)
@@ -45,22 +46,22 @@ def make(spec: str, seed: int, seat: str, role: str = "a"):
     if spec == "cc" or spec.startswith("cc:"):
         import cuecard
         return cuecard.CueCard(spec, seed=s).act
-    if spec == "poolspike_x":
-        spec = "poolspike:10,16,8,120"
-    if spec in ("poolspike", "poolspike-deep", "refine_all", "rla_late") or spec.startswith(("n5:", "poolspike:")):
+    if spec == "oneply_x":
+        spec = "oneply:10,16,8,120"
+    if spec in ("poolspike", "refine_all", "oneply", "rla_late") or spec.startswith(("n5:", "oneply:")):
         import poolspike_player
         from rl import encode as E
         knobs = {}
-        if spec in ("poolspike-deep", "refine_all"):
+        if spec in ("poolspike", "refine_all"):
             import poolspike_search
-            me = poolspike_search.PoolspikeDeep(POOLSPIKE, seed=s)
+            me = poolspike_search.Poolspike(POOLSPIKE, seed=s)
         elif spec == "rla_late":
             import poolspike_search
             me = poolspike_search.RefineLate(POOLSPIKE, seed=s)
         else:
             me = poolspike_player.ShotNet5(spec[3:] if spec.startswith("n5:") else POOLSPIKE, seed=s)
-            if spec.startswith("poolspike:"):
-                knobs = dict(zip(("LANES", "TOP", "NOISY0", "NOISY1"), map(int, spec[10:].split(","))))
+            if spec.startswith("oneply:"):
+                knobs = dict(zip(("LANES", "TOP", "NOISY0", "NOISY1"), map(int, spec[7:].split(","))))
 
         def play(turn):
             old = {k: getattr(poolspike_player, k) for k in knobs}

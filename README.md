@@ -1,35 +1,43 @@
 # Poolspike
 
-**A self-play 8-ball player that beats a rebuild of the 2008 tournament
-champion, even when the rebuild gets more compute.**
+**A self-play 8-ball player. Its one-ply search alone beats a rebuild of the
+2008 tournament champion, even when the rebuild gets more compute.**
 
 Poolspike plays every candidate shot many times in a physics simulator with
 execution noise. It scores each resulting table with a 2,354-parameter
-win-probability network trained by self-play. Every tournament champion since
-2005 searched shots under noise and scored the results with a hand-written
-formula. Poolspike keeps the search and learns the evaluation. It beats our
-rebuild of CueCard, the 2008 tournament champion, including when CueCard gets
-2.5× Poolspike's CPU, and it beats our strongest hand-written agent, EV, on
-about a third of EV's CPU.
+win-probability network trained by self-play, then refines the stroke of each
+of its 9 finalists on shared noise draws, so a stroke changes only when the
+change is better, not luckier. Every tournament champion since 2005 searched
+shots under noise and scored the results with a hand-written formula.
+Poolspike keeps the search and learns the evaluation.
 
-![Poolspike against EV: before each shot it shows its shortlist, with each option's make rate over 24 noisy simulations and its learned win chance, then plays the shot](media/poolspike.gif)
+Its one-ply search alone, without refinement, beats our rebuild of CueCard,
+the 2008 tournament champion, including when CueCard gets 2.5× its CPU, and it
+beats our strongest hand-written agent, EV, on about a third of EV's CPU.
+Given the same CPU, Poolspike beats a wider one-ply search.
 
-*Poolspike (stripes) runs out against EV. Before each shot, the right panel
-shows its shortlist: make rate over 24 noisy simulations and the judge's win
-chance for each option. Full game, with sound:
+![Poolspike's one-ply search against EV: before each shot it shows its shortlist, with each option's make rate over 24 noisy simulations and its learned win chance, then plays the shot](media/poolspike.gif)
+
+*The one-ply search (stripes) runs out against EV. Before each shot, the right
+panel shows its shortlist: make rate over 24 noisy simulations and the judge's
+win chance for each option. Full game, with sound:
 [media/poolspike_vs_ev.mp4](media/poolspike_vs_ev.mp4). Render your own with
 [`viz/`](viz/README.md).*
 
-| Match (95% intervals; a win counts 1) | Games | Poolspike score |
+| Match (95% intervals; a win counts 1) | Games | Score |
 |---|---|---|
-| vs CueCard rebuild | 1,000 | **0.583 ± 0.031** |
-| vs CueCard rebuild with 4× its search budget | 1,000 | **0.550 ± 0.031** |
-| vs CueCard rebuild, ICGA 2008 tournament noise | 400 | **0.590 ± 0.048** |
-| vs EV (our strongest hand-written agent) | 1,000 | **0.595 ± 0.030** |
+| **Poolspike** vs the one-ply search given the same CPU | 1,000 | **0.588 ± 0.028** |
+| One-ply search vs CueCard rebuild | 1,000 | **0.583 ± 0.031** |
+| One-ply search vs CueCard rebuild with 4× its search budget | 1,000 | **0.550 ± 0.031** |
+| One-ply search vs CueCard rebuild, ICGA 2008 tournament noise | 400 | **0.590 ± 0.048** |
+| One-ply search vs EV (our strongest hand-written agent) | 1,000 | **0.595 ± 0.030** |
 
-About 3–4 CPU-seconds per shot on one core, well inside the ICGA
-tournaments' 10-minute-per-game clock. CPU against each opponent is measured
-in [bench/results/RESULTS.md](bench/results/RESULTS.md).
+Poolspike takes about 12 CPU-seconds per shot on one core and its one-ply
+search 3–4, both well inside the ICGA tournaments' 10-minute-per-game clock.
+CPU is measured in the same games as each result
+([bench/results/RESULTS.md](bench/results/RESULTS.md),
+[results/search/](results/search/)). Poolspike itself has not yet played
+CueCard or EV.
 
 ## Background
 
@@ -51,11 +59,11 @@ scores 0.940 against a greedy player and ties our EV agent (0.500 ± 0.057).
 
 ## How it works
 
-Three ideas carry the method.
+Four ideas carry the method.
 
 1. **Noise-aware sampling.** Poolspike builds candidates from 5 aim lanes ×
    14 strokes per pot, plus banks, kicks, combinations and ball-in-hand
-   placements. It plays each one 4 times with noise, keeps the best 6, and
+   placements. It plays each one 4 times with noise, keeps the best 9, and
    plays those 20 more times. A shot is judged by how it lands, not how it
    was aimed.
 2. **A learned judge.** Each landing position is scored as follows. The rules
@@ -63,11 +71,34 @@ Three ideas carry the method.
    shooter's win chance. If the turn passes, Poolspike uses 1 − the judge's
    score for the opponent. Poolspike plays the option with the highest mean
    win chance.
-3. **Self-play with gating.** The judge is trained only on games Poolspike
-   plays, mostly against itself. A refit judge must beat the current champion
-   head to head before it replaces it, as in AlphaZero's loop.
+3. **Self-play with gating.** The judge is trained only on games Poolspike's
+   one-ply search plays, mostly against itself. A refit judge must beat the
+   current champion head to head before it replaces it, as in AlphaZero's
+   loop.
+4. **Stroke refinement of every finalist.** Around each of its 9 finalists,
+   Poolspike tries small changes of speed and spin, all on the same noise
+   draws, and keeps a change only when it is clearly better. Without this
+   step, the player is the one-ply search (`oneply`).
 
 There is no policy network and no tree search.
+
+### The search
+
+![Poolspike's decision pipeline: candidates, noisy sampling and a shortlist of 9, stroke refinement of every finalist on shared noise draws, then the finalist with the highest refined win chance](media/search.svg)
+
+- **Stroke refinement.** Around each finalist, Poolspike tries 6 variants:
+  speed ±0.6 m/s, follow or draw ±0.3 and side spin ±0.25 cue-ball radii, each
+  re-aimed. Every variant is played on the same 24 noise draws, so their
+  difference is not luck. A variant replaces the stroke only if its paired
+  gain beats 2 standard errors. This targets the one-ply search's measured
+  weakness: when a much heavier search (7× CPU) disagreed with it, 47 of 63
+  times it chose the same ball with a different stroke.
+- **The same steps on every shot.** The 9 refined finalists are compared on
+  the same 24 draws, and the one with the highest mean win chance is played.
+  There is no lookahead and no special case for the end of the rack.
+- **Code:** `poolspike/poolspike_search.py`, on top of the one-ply search in
+  `poolspike/poolspike_player.py`. It reproduces the logged games move for
+  move.
 
 ### The judge (VNet2)
 
@@ -107,100 +138,81 @@ Each round of `poolspike/train_selfplay.py`:
 
 The final judge was promoted in round 19 of 20. The 20 rounds took about 25
 hours on a 10-core Mac mini. Only that final champion was then tested on
-1,000 fresh games.
+1,000 fresh games. Training used the one-ply search; stroke refinement was
+added afterwards, with the final judge unchanged.
 
 ### What each part is worth
 
-The judge is the larger lever:
+The judge is the larger lever for the one-ply search:
 
-| Poolspike's search, scored by | vs EV |
+| The one-ply search, scored by | vs EV |
 |---|---|
 | EV's hand-written evaluation | 0.535 ± 0.069 (200 games) |
 | the learned judge | 0.595 ± 0.030 (1,000 games) |
 
 More of the same search does not help. With 2.3× the CPU (8 aim lanes,
-shortlist 12, 8 + 80 noisy plays) Poolspike scored 0.533 against its standard
-budget and 0.597 ± 0.030 against EV; with 7× (12 lanes, shortlist 24, 16 + 200
-plays) it scored 0.540 ± 0.056 against the standard budget (300 games each).
+shortlist 12, 8 + 80 noisy plays) the one-ply search scored 0.533 against its
+standard budget and 0.597 ± 0.030 against EV; with 7× (12 lanes, shortlist 24,
+16 + 200 plays) it scored 0.540 ± 0.056 against the standard budget (300 games
+each).
 
-Nor does trading search breadth for stroke refinement (below) at a fixed
-budget: a cut-down search plus refinement, at 1.30× CueCard's CPU, scored
-0.545 ± 0.049 against CueCard over 400 games, no better than Poolspike on the
-same racks (−0.020 ± 0.056).
+Stroke refinement is where extra compute pays:
 
-## More compute: Poolspike-deep
-
-When CPU is cheap, refining strokes adds strength. Poolspike-deep
-(`poolspike-deep`) keeps Poolspike's candidates, judge and score net. It widens
-the shortlist from 6 to 9 and refines the stroke of every finalist:
-
-![Poolspike-deep's decision pipeline: candidates, noisy sampling and a shortlist of 9, stroke refinement of every finalist on shared noise draws, then the finalist with the highest refined win chance](media/search.svg)
-
-- **Stroke refinement.** Around each finalist, it tries 6 variants: speed
-  ±0.6 m/s, follow or draw ±0.3 and side spin ±0.25 cue-ball radii, each
-  re-aimed. Every variant is played on the same 24 noise draws, so their
-  difference is not luck. A variant replaces the stroke only if its paired
-  gain beats 2 standard errors. This targets Poolspike's measured weakness:
-  when a much heavier search (7× CPU) disagreed with it, 47 of 63 times it
-  chose the same ball with a different stroke.
-- **The same steps on every shot.** The 9 refined finalists are compared on
-  the same 24 draws, and the one with the highest mean win chance is played.
-  There is no lookahead and no special case for the end of the rack.
-
-| Poolspike-deep vs | Games | Score | Its CPU per shot vs the opponent's |
+| Poolspike vs | Games | Score | Its CPU per shot vs the opponent's |
 |---|---|---|---|
-| Poolspike given the same CPU (10 lanes, shortlist 16, 8 + 120 noisy plays) | 1,000 | 0.588 ± 0.028 | 0.98× |
-| Its earlier design (below), at the same CPU | 1,000 | 0.510 ± 0.029 | 0.97× |
+| the one-ply search given the same CPU (10 lanes, shortlist 16, 8 + 120 noisy plays) | 1,000 | 0.588 ± 0.028 | 0.98× |
+| an earlier version of Poolspike (below), at the same CPU | 1,000 | 0.510 ± 0.029 | 0.97× |
 
 Given the same CPU, refining every finalist beats spending it on a wider
-search. In that match Poolspike-deep made 92.9% of its called pots to
-Poolspike's 90.6% and fouled on 2.1% of shots to 2.7%, and it changed the
-stroke on 56% of its shots. Against its earlier design, which needed a
-lookahead and a ball-count switch, the plain score is a tie. With each shot's
-luck priced out (see [`results/search/`](results/search/)), the two scores are
-0.581 ± 0.018 and 0.520 ± 0.019: slightly stronger as well as simpler. It
-takes about 12 CPU-seconds per shot, about 4× Poolspike. At Poolspike's own
-budget there is no room to refine every finalist, and a cut-down search with
-refinement was no better than Poolspike (above). Code:
-`poolspike/poolspike_search.py`; in the logs it is `refine_all`.
+search. In that match Poolspike made 92.9% of its called pots to the one-ply
+search's 90.6% and fouled on 2.1% of shots to 2.7%, and it changed the stroke
+on 56% of its shots. Against the earlier version, which needed a lookahead and
+a ball-count switch, the plain score is a tie. With each shot's luck priced
+out (see [`results/search/`](results/search/)), the two scores are 0.581 ±
+0.018 and 0.520 ± 0.019: slightly stronger as well as simpler.
 
-### The earlier design
+Refinement needs that compute. At the one-ply search's budget there is no room
+to refine every finalist: a cut-down search plus refinement, at 1.30×
+CueCard's CPU, scored 0.545 ± 0.049 against CueCard over 400 games, no better
+than the one-ply search on the same racks (−0.020 ± 0.056).
 
-Poolspike-deep first refined only the best shot. With four or fewer of its
-balls left (the 8 counts as one), it refined the top 3 shots and looked two
-shots ahead: where the ball drops, the judge's value of the table was replaced
-by the value of the best next pot from it. In 150 Poolspike self-play games
-(1,798 shots), 71% of the win chance a player lost through its own shots was
-lost with one to four of its balls left. The earlier design is `rla_late`,
-in the logs and as a bench spec. The matches below were not rerun with the
-current design.
+### An earlier version
 
-| Earlier design vs | Games | Score | Its CPU per shot vs the opponent's |
+Poolspike first refined only its best shot. With four or fewer of its balls
+left (the 8 counts as one), it refined the top 3 shots and looked two shots
+ahead: where the ball drops, the judge's value of the table was replaced by
+the value of the best next pot from it. In 150 self-play games of the one-ply
+search (1,798 shots), 71% of the win chance a player lost through its own
+shots was lost with one to four of its balls left. This version is
+`rla_late`, in the logs and as a bench spec. The matches below were not rerun
+with the current Poolspike.
+
+| Earlier version vs | Games | Score | Its CPU per shot vs the opponent's |
 |---|---|---|---|
 | CueCard rebuild | 1,000 | 0.666 ± 0.030 | 5.3× |
 | CueCard rebuild, ICGA 2008 noise | 400 | 0.688 ± 0.047 | 5.0× |
 | CueCard rebuild with 5× its search budget | 400 | 0.590 ± 0.049 | 1.17× |
 | EV | 1,000 | 0.662 ± 0.030 | 1.2× |
-| Poolspike given the same CPU (10 lanes, shortlist 16, 8 + 120 noisy plays) | 1,000 | 0.559 ± 0.029 | 1.03× |
+| the one-ply search given the same CPU | 1,000 | 0.559 ± 0.029 | 1.03× |
 
-Against CueCard given equal compute it scored 0.590 ± 0.049, about what
-Poolspike scores against CueCard at its standard budget (0.583): most of the
-extra margin is compute. Against EV, which already spends about as much CPU,
-it scored 0.662.
+Against CueCard given equal compute it scored 0.590 ± 0.049, about what the
+one-ply search scores against CueCard at its standard budget (0.583): most of
+the extra margin was compute. Against EV, which already spends about as much
+CPU, it scored 0.662.
 
-How the search was chosen: each change was first played against Poolspike in
-a sequential test (0.50 vs 0.55, 5% error rates), and a pass had to repeat on
-fresh seeds. Stroke refinement alone passed twice (0.554, then 0.549; 1.3×
-CPU). Lookahead on every shot without refinement was not shown to help (0.534
-± 0.035 after 683 games, 6.2× CPU; stopped undecided). Refinement plus
-lookahead late in the rack passed twice (0.565, then 0.629; 4.0× CPU) and
-became the earlier design. Rejected at equal CPU: an ensemble of 5 judges
+How the search was chosen: each change was first played against the one-ply
+search in a sequential test (0.50 vs 0.55, 5% error rates), and a pass had to
+repeat on fresh seeds. Stroke refinement alone passed twice (0.554, then
+0.549; 1.3× CPU). Lookahead on every shot without refinement was not shown to
+help (0.534 ± 0.035 after 683 games, 6.2× CPU; stopped undecided). Refinement
+plus lookahead late in the rack passed twice (0.565, then 0.629; 4.0× CPU) and
+became the earlier version. Rejected at equal CPU: an ensemble of 5 judges
 (0.488), a judge 4× wider (0.477), more ball-in-hand placements (0.505) and
 deliberate safeties (0.495). Two further changes showed no gain against the
-earlier design: lookahead after likely misses (0.489 ± 0.046, 279 games;
+earlier version: lookahead after likely misses (0.489 ± 0.046, 279 games;
 rejected) and a second, finer round of stroke refinement (0.519 ± 0.041, 419
 games; stopped undecided). Refining every finalist instead, with no lookahead,
-then replaced it in two fixed 1,000-game runs at equal CPU (first table). A
+then replaced it in two fixed 1,000-game runs at equal CPU (table above). A
 sequential test stops when the score looks clear, which inflates it, so the
 scores in the tables come from fixed-length runs. Logs:
 [`results/search/`](results/search/).
@@ -211,14 +223,14 @@ scores in the tables come from fixed-length runs. Logs:
 bench/                  pool8-bench: self-contained benchmark. Start here (bench/README.md).
   match.py                seeded match runner, both seats per seed, 95% intervals
   example_agent.py        turn/action interface with an example agent to copy
-  reference_agents.py     reference agents: greedy, ev, cc (CueCard rebuild), poolspike, poolspike-deep
+  reference_agents.py     reference agents: greedy, ev, cc (CueCard rebuild), poolspike, oneply, rla_late
   pool8/                  simulator wrapper, rules, noise, game engine (pooltool 0.6.0)
   ref/                    vendored copies of the agent code, weights and CueCard tables
   results/                RESULTS.md, CUECARD.md and per-game logs
   tools/                  results_table.py, judge_calibration.py
 poolspike/              the player and its training
-  poolspike_player.py     the player: candidates, noisy sampling, shortlist, judge
-  poolspike_search.py     Poolspike-deep: stroke refinement of every finalist (and its earlier design)
+  poolspike_player.py     the one-ply search: candidates, noisy sampling, shortlist, judge
+  poolspike_search.py     Poolspike: stroke refinement of every finalist (and the earlier version)
   judge_net.py            the judge, plus data generation, fitting and evaluation
   train_selfplay.py       self-play training loop
   cuecard.py              CueCard rebuild (cc_data/: its precomputed tables)
@@ -227,17 +239,19 @@ poolspike/              the player and its training
 sim/                    game engine, rules, physics wrapper and EV policy
 results/                logs behind the reported numbers
   training/               20 rounds: loop.log, gate and EV-check games
-  vs_cuecard/             Poolspike and CueCard matches, both noise models
-  vs_ev/                  1,000-game Poolspike vs EV
-  search/                 how Poolspike-deep's search was chosen, and the equal-CPU tests
+  vs_cuecard/             one-ply search and CueCard matches, both noise models
+  vs_ev/                  1,000-game one-ply search vs EV
+  search/                 how Poolspike's search was chosen, and the equal-CPU tests
   runout/                 run-out rate from 200 start positions
 viz/                    render any game as a video with table sounds (viz/README.md)
 media/                  the game above (GIF, and full video with sound), search and judge diagrams
 ```
 
 Paths inside the logs in `results/` use development names (`wsp/`, `nets6/`,
-`runs/v6`, `vnet2.py`, `shotnet5.py`); in game logs Poolspike-deep is `refine_all`
-and its earlier design `rla_late`.
+`runs/v6`, `vnet2.py`, `shotnet5.py`). In game logs Poolspike is `refine_all`,
+the earlier version `rla_late`, and the one-ply search `oneply`; the older
+logs in `results/vs_cuecard` and `results/vs_ev` call the one-ply search
+`poolspike`.
 
 ## Quick start
 
@@ -252,8 +266,9 @@ cd bench
 ```
 
 That plays 20 games of Poolspike against the CueCard rebuild (`cc`). The
-headline match is `--seeds 600000 600500 --workers 9`, about 80 minutes on a
-10-core Mac mini. Add `--noise icga2008 --rules icga` for tournament
+one-ply search alone is `oneply`: its headline match, `match.py oneply cc
+--seeds 600000 600500 --workers 9`, takes about 80 minutes on a 10-core Mac
+mini. Add `--noise icga2008 --rules icga` for tournament
 conditions. To score your own agent, pass `py:path/to/file.py:factory`; see
 `example_agent.py`.
 
@@ -273,7 +288,7 @@ then run from `poolspike/`:
   and per game in the 1,000-game CueCard match.
 - **Held-out seeds.** Reported matches use seeds 600000–604599, plus
   110000–110499 against EV (CPU timings: 606000–606009). The judge trained
-  on seeds below 50000. Poolspike-deep's search was chosen on seeds
+  on seeds below 50000. Poolspike's search was chosen on seeds
   810000–862069 and 992000–992019, and its fixed-length checks used fresh
   seeds 870000–880499 and 993000–994499. CueCard was debugged on
   603000–603214. No reported game was seen during development.

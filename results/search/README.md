@@ -1,7 +1,8 @@
-# How Poolspike-deep's finalist search was chosen
+# How Poolspike's search was chosen
 
-Every candidate change was played against Poolspike (`poolspike`), and the last
-ones against Poolspike-deep's earlier design (`rla_late`). Each game is
+Every candidate change was played against Poolspike's one-ply search
+(`oneply`), and the last ones against an earlier version of Poolspike
+(`rla_late`). Each game is
 one line in a `.jsonl` file. Fields: seed, seat, agents `a` (the challenger)
 and `b`, score for `a` (win 1, loss 0), how the game ended, per-side shot
 counts, and each side's CPU time and decisions (`cpu_a`, `dec_a`, `cpu_b`,
@@ -25,28 +26,28 @@ measured in the same games.
 
 | file | a | b | games | score | CPU | seeds |
 |---|---|---|---|---|---|---|
-| ens_vs_poolspike_run1 | ens | poolspike | 255 | 0.488 ± 0.043 | 1.00 | 810000–810128 |
-| big_vs_poolspike_run1 | big | poolspike | 264 | 0.477 ± 0.054 | 0.98 | 810000–810132 |
-| bih_vs_poolspike_run1 | bih | poolspike | 381 | 0.505 ± 0.018 | 1.06 | 810000–810190 |
-| safe_vs_poolspike_run1 | safe | poolspike | 218 | 0.495 ± 0.030 | 1.05 | 810000–810108 |
-| refine_vs_poolspike_run1 | refine | poolspike | 372 | 0.554 ± 0.044 | 1.29 | 810000–810186 |
-| refine_vs_poolspike_run2 | refine | poolspike | 410 | 0.549 ± 0.041 | 1.30 | 851000–851206 |
-| endgame_vs_poolspike_run1 | endgame | poolspike | 134 | 0.591 ± 0.051 | 2.18 | 810000–810067 |
-| endgame_vs_poolspike_run2 | endgame | poolspike | 490 | 0.539 ± 0.032 | 2.26 | 852000–852245 |
-| ceiling_vs_poolspike_run1 | ceiling | poolspike | 140 | 0.614 ± 0.066 | 8.60 | 810000–810069 |
-| ceiling_vs_poolspike_run2 | ceiling | poolspike | 94 | 0.685 ± 0.087 | 7.90 | 853000–853049 |
-| la_vs_poolspike_run1 | la | poolspike | 683 | 0.534 ± 0.035 | 6.15 | 820000–820344 |
-| rla_vs_poolspike_run1 | rla | poolspike | 181 | 0.573 ± 0.055 | 6.87 | 820000–820092 |
-| rla_vs_poolspike_run2 | rla | poolspike | 169 | 0.613 ± 0.073 | 7.14 | 861000–861084 |
-| rla_late_vs_poolspike_run1 | rla_late | poolspike | 310 | 0.565 ± 0.049 | 3.95 | 820000–820156 |
-| rla_late_vs_poolspike_run2 | rla_late | poolspike | 134 | 0.629 ± 0.077 | 4.01 | 862000–862069 |
-| deep_vs_poolspike (fixed, stopped at 513 of 1,000) | rla_late | poolspike | 513 | 0.567 ± 0.039 | 3.87 | 870000–870259 |
-| **deep_vs_poolspike_equal_cpu** (fixed) | rla_late | poolspike_x | 1000 | **0.559 ± 0.029** | 1.03 | 880000–880499 |
+| ens_vs_oneply_run1 | ens | oneply | 255 | 0.488 ± 0.043 | 1.00 | 810000–810128 |
+| big_vs_oneply_run1 | big | oneply | 264 | 0.477 ± 0.054 | 0.98 | 810000–810132 |
+| bih_vs_oneply_run1 | bih | oneply | 381 | 0.505 ± 0.018 | 1.06 | 810000–810190 |
+| safe_vs_oneply_run1 | safe | oneply | 218 | 0.495 ± 0.030 | 1.05 | 810000–810108 |
+| refine_vs_oneply_run1 | refine | oneply | 372 | 0.554 ± 0.044 | 1.29 | 810000–810186 |
+| refine_vs_oneply_run2 | refine | oneply | 410 | 0.549 ± 0.041 | 1.30 | 851000–851206 |
+| endgame_vs_oneply_run1 | endgame | oneply | 134 | 0.591 ± 0.051 | 2.18 | 810000–810067 |
+| endgame_vs_oneply_run2 | endgame | oneply | 490 | 0.539 ± 0.032 | 2.26 | 852000–852245 |
+| ceiling_vs_oneply_run1 | ceiling | oneply | 140 | 0.614 ± 0.066 | 8.60 | 810000–810069 |
+| ceiling_vs_oneply_run2 | ceiling | oneply | 94 | 0.685 ± 0.087 | 7.90 | 853000–853049 |
+| la_vs_oneply_run1 | la | oneply | 683 | 0.534 ± 0.035 | 6.15 | 820000–820344 |
+| rla_vs_oneply_run1 | rla | oneply | 181 | 0.573 ± 0.055 | 6.87 | 820000–820092 |
+| rla_vs_oneply_run2 | rla | oneply | 169 | 0.613 ± 0.073 | 7.14 | 861000–861084 |
+| rla_late_vs_oneply_run1 | rla_late | oneply | 310 | 0.565 ± 0.049 | 3.95 | 820000–820156 |
+| rla_late_vs_oneply_run2 | rla_late | oneply | 134 | 0.629 ± 0.077 | 4.01 | 862000–862069 |
+| rla_late_vs_oneply (fixed, stopped at 513 of 1,000) | rla_late | oneply | 513 | 0.567 ± 0.039 | 3.87 | 870000–870259 |
+| **rla_late_vs_oneply_x** (fixed) | rla_late | oneply_x | 1000 | **0.559 ± 0.029** | 1.03 | 880000–880499 |
 | fast_vs_cc (fixed) | fast | cc | 400 | 0.545 ± 0.049 | 1.30 | 600000–600199 |
-| opp_lookahead_vs_deep | c3_opp | rla_late | 279 | 0.489 ± 0.046 | 1.24 | 830000–830139 |
-| refine2_vs_deep | c3_hill | rla_late | 419 | 0.519 ± 0.041 | 1.17 | 830000–830210 |
+| opp_lookahead_vs_rla_late | c3_opp | rla_late | 279 | 0.489 ± 0.046 | 1.24 | 830000–830139 |
+| refine2_vs_rla_late | c3_hill | rla_late | 419 | 0.519 ± 0.041 | 1.17 | 830000–830210 |
 | **refine_all_vs_rla_late** (fixed) | refine_all | rla_late | 1000 | **0.510 ± 0.029** | 0.97 | 993000–993499 |
-| **refine_all_vs_poolspike_x** (fixed) | refine_all | poolspike_x | 1000 | **0.588 ± 0.028** | 0.98 | 994000–994499 |
+| **refine_all_vs_oneply_x** (fixed) | refine_all | oneply_x | 1000 | **0.588 ± 0.028** | 0.98 | 994000–994499 |
 
 `la` and `c3_hill` were stopped before the test decided. The shortlist size for
 `refine_all` was set from a 40-game pilot that refined only the top 3 (seeds
@@ -61,12 +62,13 @@ random stream so the game itself is unchanged. Its expectation is zero
 whatever the judge, so the score minus `luck.a` (A's total luck minus B's) is
 an unbiased score with less variance: one luck-adjusted game is worth about
 2.4 plain games here. Luck-adjusted, `refine_all` scores 0.581 ± 0.018 against
-`poolspike_x` and 0.520 ± 0.019 against `rla_late`. The idea is from
+`oneply_x` and 0.520 ± 0.019 against `rla_late`. The idea is from
 [jvstokes/catan](https://github.com/jvstokes/catan).
 
 ## The challengers
 
-All of them use Poolspike's judge and candidate generation unless stated.
+All of them use the one-ply search's judge and candidate generation unless
+stated.
 
 - **ens:** the mean of the judges promoted in rounds 12, 13, 16, 18 and 19.
 - **big:** a judge 4× wider (32-unit ball encoder, 64 hidden units), trained
@@ -82,25 +84,26 @@ All of them use Poolspike's judge and candidate generation unless stated.
 - **la:** lookahead on the top 3 on every shot, without refinement.
 - **rla:** refinement and lookahead on the top 3 on every shot.
 - **rla_late:** refinement of the best shot; with 4 or fewer balls left,
-  refinement and lookahead on the top 3. Poolspike-deep's earlier design
+  refinement and lookahead on the top 3. An earlier version of Poolspike
   (`RefineLate` in `poolspike/poolspike_search.py`).
 - **refine_all:** shortlist 9 instead of 6, and refinement of every finalist on
   every shot, all on the same 24 noise draws; no lookahead, no ball-count rule.
-  **This is Poolspike-deep** (`PoolspikeDeep` in `poolspike/poolspike_search.py`).
-- **poolspike_x:** Poolspike with a larger search at the same CPU as `rla_late`
-  and `refine_all`: 10 aim lanes, shortlist 16, 8 + 120 noisy plays (Poolspike:
-  5, 6, 4 + 20). Bench spec `poolspike_x`, or `poolspike:10,16,8,120`.
+  **This is Poolspike** (`Poolspike` in `poolspike/poolspike_search.py`).
+- **oneply_x:** the one-ply search with a larger search at the same CPU as
+  `rla_late` and `refine_all`: 10 aim lanes, shortlist 16, 8 + 120 noisy plays
+  (standard: 5, 6, 4 + 20). Bench spec `oneply_x`, or `oneply:10,16,8,120`.
 - **c3_opp:** the earlier design, plus a lookahead on the opponent's best reply
   for the tables where its ball misses.
-- **fast:** Poolspike with a cut-down search (4 aim lanes, shortlist 3, 3 + 6
+- **fast:** the one-ply search with a cut-down search (4 aim lanes, shortlist 3, 3 + 6
   noisy plays) plus refinement on 12 draws, sized to CueCard's CPU per shot.
-  Played against CueCard, not Poolspike.
+  Played against CueCard, not the one-ply search.
 - **c3_hill:** the earlier design, plus a second round of refinement at half the
   step size around the best variant.
 
 ## The diagnosis
 
-`diagnosis_selfplay.jsonl`: 150 Poolspike self-play games (1,798 shots). For
+`diagnosis_oneply_selfplay.jsonl`: 150 self-play games of the one-ply search
+(1,798 shots). For
 each shot it records the judge's win chance for the shooter before and after
 the shot, the balls left and the outcome. Of the win chance the shooter lost
 through its own shots, 43.2% was lost with 1–2 of its balls left and 28.1%
