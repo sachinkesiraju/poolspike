@@ -1,7 +1,7 @@
 # Poolspike
 
-**A self-play 8-ball player. Its one-ply search alone beats a rebuild of the
-2008 tournament champion, even when the rebuild gets more compute.**
+**A self-play 8-ball player that beats a rebuild of the 2008 tournament
+champion at equal compute.**
 
 Poolspike plays every candidate shot many times in a physics simulator with
 execution noise. It scores each resulting table with a 2,354-parameter
@@ -11,33 +11,33 @@ change is better, not luckier. Every tournament champion since 2005 searched
 shots under noise and scored the results with a hand-written formula.
 Poolspike keeps the search and learns the evaluation.
 
-Its one-ply search alone, without refinement, beats our rebuild of CueCard,
-the 2008 tournament champion, including when CueCard gets 2.5× its CPU, and it
-beats our strongest hand-written agent, EV, on about a third of EV's CPU.
-Given the same CPU, Poolspike beats a wider one-ply search.
+Given the same CPU per shot as its opponent, Poolspike beats our rebuild of
+CueCard, the 2008 tournament champion, under our noise and under the 2008
+tournament's noise and rules, and it beats our strongest hand-written agent,
+EV, by more.
 
 ![Poolspike's one-ply search against EV: before each shot it shows its shortlist, with each option's make rate over 24 noisy simulations and its learned win chance, then plays the shot](media/poolspike.gif)
 
-*The one-ply search (stripes) runs out against EV. Before each shot, the right
-panel shows its shortlist: make rate over 24 noisy simulations and the judge's
-win chance for each option. Full game, with sound:
+*Poolspike's one-ply search (stripes) runs out against EV. Before each shot,
+the right panel shows its shortlist: make rate over 24 noisy simulations and
+the judge's win chance for each option. Full game, with sound:
 [media/poolspike_vs_ev.mp4](media/poolspike_vs_ev.mp4). Render your own with
 [`viz/`](viz/README.md).*
 
-| Match (95% intervals; a win counts 1) | Games | Score |
+| Match at equal CPU (95% intervals; a win counts 1) | Games | Poolspike score |
 |---|---|---|
-| **Poolspike** vs the one-ply search given the same CPU | 1,000 | **0.588 ± 0.028** |
-| One-ply search vs CueCard rebuild | 1,000 | **0.583 ± 0.031** |
-| One-ply search vs CueCard rebuild with 4× its search budget | 1,000 | **0.550 ± 0.031** |
-| One-ply search vs CueCard rebuild, ICGA 2008 tournament noise | 400 | **0.590 ± 0.048** |
-| One-ply search vs EV (our strongest hand-written agent) | 1,000 | **0.595 ± 0.030** |
+| vs CueCard rebuild | 1,000 | **0.612 ± 0.030** |
+| vs CueCard rebuild, ICGA 2008 tournament noise and rules | 400 | **0.623 ± 0.047** |
+| vs EV (our strongest hand-written agent) | 1,000 | **0.684 ± 0.029** |
+| vs its own one-ply search, widened to the same CPU | 1,000 | **0.588 ± 0.028** |
 
-Poolspike takes about 12 CPU-seconds per shot on one core and its one-ply
-search 3–4, both well inside the ICGA tournaments' 10-minute-per-game clock.
-CPU is measured in the same games as each result
-([bench/results/RESULTS.md](bench/results/RESULTS.md),
-[results/search/](results/search/)). Poolspike itself has not yet played
-CueCard or EV.
+Each opponent's search budget was raised until its CPU per shot matched
+Poolspike's, measured in the same games (ratios 0.97–1.03): CueCard to 6.3×
+its standard budget (5.8× under ICGA noise), EV to 1.7×, and the one-ply
+search to 10 aim lanes, a shortlist of 16 and 8 + 120 noisy plays. Poolspike
+takes about 12–14 CPU-seconds per shot on one core, well inside the ICGA
+tournaments' 10-minute-per-game clock. Logs, CPU times and the budget
+calibration: [bench/results/RESULTS.md](bench/results/RESULTS.md).
 
 ## Background
 
@@ -142,6 +142,17 @@ hours on a 10-core Mac mini. Only that final champion was then tested on
 added afterwards, with the final judge unchanged.
 
 ### What each part is worth
+
+Poolspike's one-ply search alone, without refinement and at about 3–4
+CPU-seconds per shot, already beats both reference opponents, with between
+0.3× and 1.5× their CPU:
+
+| The one-ply search vs | Games | Score | Its CPU per shot vs the opponent's |
+|---|---|---|---|
+| CueCard rebuild | 1,000 | 0.583 ± 0.031 | 1.5× |
+| CueCard rebuild with 4× its search budget | 1,000 | 0.550 ± 0.031 | 0.4× |
+| CueCard rebuild, ICGA 2008 tournament noise | 400 | 0.590 ± 0.048 | about 1.5× |
+| EV | 1,000 | 0.595 ± 0.030 | 0.3× |
 
 The judge is the larger lever for the one-ply search:
 
@@ -262,13 +273,14 @@ about installing pooltool.
 python3.12 -m venv .venv
 .venv/bin/pip install -r bench/pool8/requirements.txt
 cd bench
-../.venv/bin/python -B match.py poolspike cc --seeds 600000 600010 --workers 4
+../.venv/bin/python -B match.py poolspike cc:6.3 --seeds 600000 600010 --workers 4
 ```
 
-That plays 20 games of Poolspike against the CueCard rebuild (`cc`). The
-one-ply search alone is `oneply`: its headline match, `match.py oneply cc
---seeds 600000 600500 --workers 9`, takes about 80 minutes on a 10-core Mac
-mini. Add `--noise icga2008 --rules icga` for tournament
+That plays 20 games of Poolspike against the CueCard rebuild given the same
+CPU (`cc:6.3`), about 25 minutes on 4 cores. The headline match is `--seeds
+600000 600500 --workers 10`, about 8 hours on a 10-core Mac mini. The
+one-ply search alone is `oneply` (`match.py oneply cc --seeds 600000 600500`,
+about 80 minutes). Add `--noise icga2008 --rules icga` for tournament
 conditions. To score your own agent, pass `py:path/to/file.py:factory`; see
 `example_agent.py`.
 
@@ -299,8 +311,9 @@ then run from `poolspike/`:
 ## Limitations
 
 - **CueCard is a reimplementation.** Its code and the POOLFIZ simulator were
-  never released. Our rebuild runs at about 1% of the original's simulation
-  budget, and some parameters fill gaps the papers leave open.
+  never released. Our rebuild's standard budget is about 1% of the original's
+  simulation budget (6.3× that in Poolspike's equal-CPU match), and some
+  parameters fill gaps the papers leave open.
 - **One simulator.** All results are in
   [pooltool](https://github.com/ekiefl/pooltool). Transfer to other physics
   engines or real tables is untested.

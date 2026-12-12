@@ -1,0 +1,6 @@
+[304s] 10 pairs (20 games): score 0.900 +- 0.124 (95%, paired)  LLR +0.84 (bounds +-2.94)
+[623s] 19 pairs (40 games): score 0.711 +- 0.111 (95%, paired)  LLR +0.81 (bounds +-2.94)
+[988s] 29 pairs (60 games): score 0.724 +- 0.091 (95%, paired)  LLR +1.33 (bounds +-2.94)
+[1302s] 38 pairs (80 games): score 0.658 +- 0.090 (95%, paired)  LLR +1.09 (bounds +-2.94)
+[1574s] 48 pairs (100 games): score 0.667 +- 0.078 (95%, paired)  LLR +1.81 (bounds +-2.94)
+[1918s] 60 pairs (120 games): score 0.658 +- 0.071 (95%, paired)  LLR +2.34 (bounds +-2.94)
