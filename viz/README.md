@@ -3,12 +3,13 @@
 Renders a game as a video: each shot's call, the planned paths, the ranked
 shortlist with make rates and learned win chances, then the shot itself, with
 table sounds (cue strike, ball clacks, cushions, pocket drops, room reverb).
-`../media/poolspike_vs_ev.mp4` was made this way.
+`../media/poolspike_vs_ev.mp4` was made this way. `rec_game.py` replays games
+of Poolspike's one-ply search (`poolspike/poolspike_player.py`).
 
 Setup: the base install from `../bench/pool8/requirements.txt`, then
 `pip install -r requirements.txt`, plus `ffmpeg` and Node.js on your PATH.
 
-## One Poolspike game vs EV
+## One one-ply search game vs EV
 
 ```bash
 cd viz

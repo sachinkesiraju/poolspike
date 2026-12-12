@@ -1,0 +1,27 @@
+[308s] 10 pairs (20 games): score 0.700 +- 0.248 (95%, paired)  LLR +0.41 (bounds +-2.94)
+[631s] 19 pairs (40 games): score 0.605 +- 0.172 (95%, paired)  LLR +0.38 (bounds +-2.94)
+[979s] 28 pairs (60 games): score 0.625 +- 0.137 (95%, paired)  LLR +0.67 (bounds +-2.94)
+[1268s] 39 pairs (80 games): score 0.603 +- 0.113 (95%, paired)  LLR +0.75 (bounds +-2.94)
+[1531s] 49 pairs (100 games): score 0.612 +- 0.099 (95%, paired)  LLR +1.07 (bounds +-2.94)
+[1856s] 59 pairs (120 games): score 0.610 +- 0.091 (95%, paired)  LLR +1.28 (bounds +-2.94)
+[2202s] 69 pairs (140 games): score 0.623 +- 0.084 (95%, paired)  LLR +1.72 (bounds +-2.94)
+[2541s] 79 pairs (160 games): score 0.620 +- 0.075 (95%, paired)  LLR +1.92 (bounds +-2.94)
+[2875s] 89 pairs (180 games): score 0.635 +- 0.071 (95%, paired)  LLR +2.53 (bounds +-2.94)
+[3269s] 99 pairs (200 games): score 0.621 +- 0.067 (95%, paired)  LLR +2.49 (bounds +-2.94)
+[3672s] 108 pairs (220 games): score 0.630 +- 0.065 (95%, paired)  LLR +2.98 (bounds +-2.94)
+[4068s] 119 pairs (240 games): score 0.626 +- 0.062 (95%, paired)  LLR +3.19 (bounds +-2.94)
+[4418s] 129 pairs (260 games): score 0.620 +- 0.060 (95%, paired)  LLR +3.29 (bounds +-2.94)
+[4841s] 139 pairs (280 games): score 0.619 +- 0.058 (95%, paired)  LLR +3.50 (bounds +-2.94)
+[5262s] 149 pairs (300 games): score 0.631 +- 0.055 (95%, paired)  LLR +4.22 (bounds +-2.94)
+[5696s] 159 pairs (320 games): score 0.619 +- 0.054 (95%, paired)  LLR +4.05 (bounds +-2.94)
+[6163s] 169 pairs (340 games): score 0.627 +- 0.053 (95%, paired)  LLR +4.63 (bounds +-2.94)
+[6650s] 180 pairs (360 games): score 0.625 +- 0.050 (95%, paired)  LLR +4.85 (bounds +-2.94)
+[7101s] 189 pairs (380 games): score 0.624 +- 0.049 (95%, paired)  LLR +5.07 (bounds +-2.94)
+[7547s] 200 pairs (400 games): score 0.623 +- 0.047 (95%, paired)  LLR +5.28 (bounds +-2.94)
+200 pairs (400 games): score 0.623 +- 0.047 (95%, paired)  LLR +5.28 (bounds +-2.94)
+  CPU per decision: A 13.66s, B 13.61s, ratio 1.00
+  luck-adjusted: score 0.643 +- 0.028 (95%, paired); one adjusted game = 2.82 plain games; shots priced 4258, failed 0
+  a: make 95.1%, fouls 1.4%, safeties 26 of 2352 shots, scratches 29
+  b: make 91.5%, fouls 3.2%, safeties 19 of 1906 shots, scratches 53
+  A stats: {'decisions': 2152, 'switched': 1253}
+  SPRT: not run / undecided; 7547s wall
