@@ -140,26 +140,54 @@ def _stroke_params(action: dict) -> tuple[float, float, float]:
     return v, a, b
 
 
-def _centered(st: dict, ball: str, pocket: str, first: str, stroke) -> tuple | None:
+def _route_matches(info: dict, route: str | None, rail=None, via=None) -> bool:
+    """Whether the simulated physical path honors explicit route intent."""
+    if route in (None, "any"):
+        return True
+    if route == "direct":
+        return info["route"] == "direct"
+    if route == "bank":
+        if info["route"] != "bank" or not info.get("rails"):
+            return False
+        return rail is None or info["rails"][0] == rail
+    if route == "kick":
+        if not info.get("cue_rails"):
+            return False
+        return rail is None or info["cue_rails"][0] == rail
+    if route == "combo":
+        if info["route"] != "combo":
+            return False
+        return via is None or info.get("first") == via
+    return False
+
+
+def _centered(st: dict, ball: str, pocket: str, first: str, stroke,
+              route: str | None = None, rail=None, via=None) -> tuple | None:
     """Center a verified pot stroke in its aim basin, or None if it misses.
 
     Returns (stroke, basin_width_deg). The width lets the compiler prefer the
     robust basin when several disjoint physical lanes hit the same target.
+    Explicit routes are checked against the simulated path, not the lane family
+    that generated the probe.
     """
     bas = P._task_basin((st, {"ball": ball, "pocket": pocket, "first": first,
                               "stroke": stroke}))
     if bas is None:
         return None
-    lo, hi, _ = bas
+    lo, hi, path = bas
+    if not _route_matches(path, route, rail, via):
+        return None
     phi = stroke[0] + (lo + hi) / 2
     return ((phi % 360.0, stroke[1], stroke[2], stroke[3]), hi - lo)
 
 
 def _scan_centered(st: dict, ball: str, pocket: str, first: str, base_phi: float,
-                   stroke_tail, offsets) -> tuple | None:
+                   stroke_tail, offsets, route: str | None = None,
+                   rail=None, via=None) -> tuple | None:
     for d in offsets:
         stroke = ((base_phi + d) % 360.0, *stroke_tail)
-        hit = _centered(st, ball, pocket, first, stroke)
+        hit = _centered(st, ball, pocket, first, stroke, route=route,
+                        rail=rail, via=via)
         if hit is not None:
             return hit
     return None
@@ -179,7 +207,8 @@ def _compile_direct(st: dict, ball: str, pocket: str, stroke_tail) -> tuple:
                                   iters=6, target=tgt)
         bases = [phi] if phi is not None else []
         for base in bases:
-            hit = _scan_centered(st, ball, pocket, ball, base, stroke_tail, offsets)
+            hit = _scan_centered(st, ball, pocket, ball, base, stroke_tail, offsets,
+                             route="direct")
             if hit is not None:
                 candidates.append(hit)
     if candidates:
@@ -199,7 +228,8 @@ def _compile_direct(st: dict, ball: str, pocket: str, stroke_tail) -> tuple:
     wide = (0.0, 0.1, -0.1, 0.2, -0.2, 0.4, -0.4, 0.8, -0.8)
     candidates = []
     for base in bases:
-        hit = _scan_centered(st, ball, pocket, ball, base, stroke_tail, wide)
+        hit = _scan_centered(st, ball, pocket, ball, base, stroke_tail, wide,
+                             route="direct")
         if hit is not None:
             candidates.append(hit)
     if candidates:
@@ -274,9 +304,11 @@ def _compile_deep(st: dict, legal: set[str], ball: str, pocket: str, route: str,
         lane = {**lane, "speeds": (v,)}
         seed = P._task_seed((st, lane))
         hit = None
+        expected = None if route == "any" else route
         if seed is not None:
             hit = _scan_centered(st, ball, pocket, seed["first"], seed["phi"],
-                                 stroke_tail, offsets)
+                                 stroke_tail, offsets, route=expected,
+                                 rail=lane.get("rail"), via=lane.get("via"))
         if hit is None:
             # Pace/spin can be load-bearing on banks and kicks: a lane may not
             # pot at the neutral seeding stroke at all, so no seed exists even
@@ -289,7 +321,8 @@ def _compile_deep(st: dict, legal: set[str], ball: str, pocket: str, route: str,
                     bases.append(base)
             for base in bases:
                 hit = _scan_centered(st, ball, pocket, lane["first"], base,
-                                     stroke_tail, offsets)
+                                     stroke_tail, offsets, route=expected,
+                                     rail=lane.get("rail"), via=lane.get("via"))
                 if hit is not None:
                     break
         if hit is not None:
