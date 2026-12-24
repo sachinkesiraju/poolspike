@@ -387,8 +387,7 @@
         "compiled_value": 0.6057189623244551,
         "value_delta": -0.0014055132984293062,
         "inferred_route": {
-          "route": "bank",
-          "rail": "B"
+          "route": "bank"
         },
         "route_fallback": false,
         "phi_delta": 0.0008724971931997061
