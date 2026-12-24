@@ -489,8 +489,7 @@ def evaluate_position(pos: dict, agents: list[str], rollouts: int, seed: int) ->
             precomputed[spec] = agent(copy.deepcopy(turn))
             errors[spec] = None
         except Exception as e:  # noqa: BLE001
-            precomputed[spec] = baseline.action(E.to_state(turn), turn["phase"], E.GROUPS[turn["my_group"]])
-            errors[spec] = repr(e)
+            raise RuntimeError(f"agent {spec!r} failed on {pos['position_id']}") from e
     # Only fixed baseline agents form the reference portfolio. Parameterized or
     # external agents are excluded so they cannot make their own regret circular
     # merely by being evaluated.
