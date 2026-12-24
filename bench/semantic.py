@@ -114,10 +114,14 @@ def _stroke_params(action: dict) -> tuple[float, float, float]:
     if "speed" in action:
         v = _number(action["speed"], "speed")
     else:
-        pace = str(action.get("pace", "medium")).lower()
-        if pace not in PACE:
-            raise SemanticError(f"pace must be one of {sorted(PACE)} or use numeric speed")
-        v = PACE[pace]
+        pace_raw = action.get("pace", "medium")
+        if isinstance(pace_raw, str):
+            pace = pace_raw.lower()
+            if pace not in PACE:
+                raise SemanticError(f"pace must be one of {sorted(PACE)} or numeric m/s")
+            v = PACE[pace]
+        else:
+            v = _number(pace_raw, "pace")
     a = _number(action.get("side", 0.0), "side")
     vertical = action.get("vertical", 0.0)
     if isinstance(vertical, str):
