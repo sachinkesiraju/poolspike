@@ -194,7 +194,8 @@ def _scan_centered(st: dict, ball: str, pocket: str, first: str, base_phi: float
     return None
 
 
-def _compile_direct(st: dict, ball: str, pocket: str, stroke_tail) -> tuple:
+def _compile_direct(st: dict, ball: str, pocket: str, stroke_tail,
+                    expected_route: str | None = "direct") -> tuple:
     v, a, b = stroke_tail
     bb = st["balls"][ball]
     B = (bb["x"], bb["y"])
@@ -209,7 +210,7 @@ def _compile_direct(st: dict, ball: str, pocket: str, stroke_tail) -> tuple:
         bases = [phi] if phi is not None else []
         for base in bases:
             hit = _scan_centered(st, ball, pocket, ball, base, stroke_tail, offsets,
-                             route="direct")
+                             route=expected_route)
             if hit is not None:
                 candidates.append(hit)
     if candidates:
@@ -230,7 +231,7 @@ def _compile_direct(st: dict, ball: str, pocket: str, stroke_tail) -> tuple:
     candidates = []
     for base in bases:
         hit = _scan_centered(st, ball, pocket, ball, base, stroke_tail, wide,
-                             route="direct")
+                             route=expected_route)
         if hit is not None:
             candidates.append(hit)
     if candidates:
@@ -381,7 +382,7 @@ def compile_pot(st: dict, turn: dict, action: dict) -> dict:
         stroke = _compile_deep(st, legal, ball, pocket, route, rail, via, tail)
     else:
         try:
-            stroke = _compile_direct(st, ball, pocket, tail)
+            stroke = _compile_direct(st, ball, pocket, tail, expected_route=None)
         except SemanticError:
             stroke = _compile_deep(st, legal, ball, pocket, "any", rail, via, tail)
     return call_to_wire({"kind": "pot", "ball": ball, "pocket": pocket,
