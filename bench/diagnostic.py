@@ -448,6 +448,9 @@ def reference_actions(turn: dict, rollouts: int, seed: int,
             evaluated.append(r)
     best_select = max(evaluated, key=lambda r: r["score"]["mean_value"])
     eval_make_select = max(evaluated, key=lambda r: (r["score"]["continuation_rate"], r["score"]["mean_value"]))
+    best_target = best_select["score"].get("target")
+    if best_target:
+        by_target_sel[best_target] = best_select
 
     final_rows = rescore([best_select, nominal_sel, eval_make_select] + list(by_target_sel.values()), eval_seed)
     final_by_key = {wire_key(r["wire"]): r for r in final_rows}
