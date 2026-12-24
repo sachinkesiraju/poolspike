@@ -321,7 +321,8 @@ def select_positions(rows: list[dict], n: int) -> list[dict]:
     for cat in ("ball_in_hand", "hard_safety", "bank_kick", "endgame", "open_shape"):
         want = targets.get(cat, 0)
         have = sum(cat in position_slices(p) for p in chosen)
-        candidates = [p for p in rows if cat in position_slices(p)]
+        candidates = [p for p in rows if cat in position_slices(p)
+                      and p["position_id"] not in used]
         for p in choose_diverse(candidates, max(0, want - have)):
             if p["position_id"] not in used:
                 chosen.append(p)
