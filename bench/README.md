@@ -10,6 +10,8 @@ Released with Poolspike, November 2026. MIT license (see ../LICENSE).
 
 ```
 match.py              match runner: A vs B on fixed seeds, both seats, 95% CIs
+diagnostic.py         oracle-scored single-shot decision diagnostic prototype
+semantic.py           semantic observation/action schema and exact-aim compiler
 reference_agents.py   agent specs -> agents (reference agents + your own)
 example_agent.py      the turn / action format, and an example agent to copy
 pool8/                simulator + rules + game engine (vendored, pinned)
@@ -107,6 +109,49 @@ python -B match.py py:example_agent.py:Example greedy --seeds 600000 600050
 
 Invalid actions are replaced by the engine's fallback shot and counted; an
 agent that raises gets the same fallback, counted as an agent error.
+
+## Semantic action interface
+
+`semantic.py` is the language-model-oriented interface. `observation(turn)`
+returns a compact JSON table state, legal targets, coordinate frame, noise
+model, and action schema. The agent answers with strategic intent rather than
+an exact aim angle:
+
+```json
+{"type": "pot", "ball": "13", "pocket": "lt", "route": "direct",
+ "pace": "medium", "side": 0.0, "vertical": "follow"}
+```
+
+`compile_action(turn, action)` solves and verifies the precise aim against the
+physics engine, including pace/spin-dependent throw for direct pots. It also
+supports bank/kick/combo routes, direct-contact safeties, rail-targeted kick
+safeties, and ball-in-hand placement. This is a separate track from direct
+wire control: it tests target selection, risk, pace/spin and safety reasoning
+while abstracting sub-degree aiming. It does not yet compile a desired
+cue-ball leave target; positional intent must still be expressed through pace
+and spin. Mixed physical routes such as a kick into a combo are also outside
+the current route vocabulary, even when the rules themselves allow them.
+
+## Decision diagnostic
+
+`diagnostic.py` is a prototype oracle-regret benchmark for single decisions.
+It harvests targeted positions (open shape, hard safety, bank/kick, endgame,
+and ball-in-hand slices), builds a fixed procedural reference portfolio
+without injecting any evaluated agent's action, scores actions under repeated
+noisy execution with Poolspike's learned judge, and reports reference gap,
+target-selection vs execution gap, continuation value, foul/loss risk,
+fragility, perturbation controls, noise sweeps, and semantic-compiler
+round-trips.
+
+```
+python -B diagnostic.py --positions 24 --rollouts 32 --games 12 \
+       --agents greedy,lite,cc,poolspike --workers 2 --out results/diagnostic_pilot
+```
+
+The reference is strong but not a proof of global optimality. Poolspike both
+contributes to the reference and appears as a sanity-check agent, so external
+agents are the meaningful regret subjects; direct low-level control and
+semantic-control results should be reported separately.
 
 ## Running a match
 
