@@ -54,7 +54,7 @@ Deltas are perturbed-action value minus reference-best value on paired noise str
 
 ## Semantic compiler validation
 
-Valid round-trips: 6/6; mean/max absolute paired value delta 0.076/0.393. Aim deltas are diagnostic only because fallback route=any can choose a disjoint physical lane.
+Valid round-trips: 6/6; mean/max absolute paired value delta 0.011/0.034. Aim deltas are diagnostic only because fallback route=any can choose a disjoint physical lane.
 
 ## Execution-noise sweep
 

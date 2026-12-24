@@ -306,9 +306,9 @@
   "semantic_compiler": {
     "attempted": 6,
     "valid": 6,
-    "mean_abs_value_delta": 0.07557857343179906,
-    "max_abs_value_delta": 0.393221176810909,
-    "mean_phi_delta": 0.31167703734329183,
+    "mean_abs_value_delta": 0.011319909306974777,
+    "max_abs_value_delta": 0.033848834858302035,
+    "mean_phi_delta": 0.19421591147876427,
     "details": [
       {
         "position_id": "s710017-shot7",
@@ -350,14 +350,14 @@
         },
         "valid": true,
         "base_value": 0.7010958256972415,
-        "compiled_value": 0.3078746488863325,
-        "value_delta": -0.393221176810909,
+        "compiled_value": 0.7087650177592048,
+        "value_delta": 0.007669192061963259,
         "inferred_route": {
           "route": "bank",
           "rail": "R"
         },
-        "route_fallback": true,
-        "phi_delta": 0.7202030950540461
+        "route_fallback": false,
+        "phi_delta": 0.015436339866880644
       },
       {
         "position_id": "s710085-shot7",
