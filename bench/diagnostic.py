@@ -623,6 +623,17 @@ def noise_scale_check(rows: list[dict], rollouts: int,
     return {"scales": list(scales), "means": means, "details": details}
 
 
+def atomic_write_text(path: str, text: str) -> None:
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def write_jsonl(path: str, rows: list[dict]) -> None:
+    atomic_write_text(path, "".join(json.dumps(r) + "\n" for r in rows))
+
+
 def write_summary(path: str, positions: list[dict], rows: list[dict], elapsed: float,
                   rollouts: int, validation: dict | None = None) -> None:
     agg = aggregate(rows)
@@ -686,7 +697,7 @@ def write_summary(path: str, positions: list[dict], rows: list[dict], elapsed: f
               "- The learned judge is calibrated but not exact ground truth.",
               "- Positions are clustered within a small number of games, so intervals are descriptive rather than independent-position inference.",
               f"- {rollouts}-rollout scores still have Monte-Carlo error; small gaps below roughly 0.03 should not be interpreted."]
-    open(path, "w").write("\n".join(lines) + "\n")
+    atomic_write_text(path, "\n".join(lines) + "\n")
 
 
 def main():
@@ -703,21 +714,19 @@ def main():
     seeds = [args.seed0 + 17 * i for i in range(args.games)]
     harvested = harvest_positions(seeds, per_game=20)
     positions = select_positions(harvested, args.positions)
-    with open(os.path.join(args.out, "positions.jsonl"), "w") as f:
-        for p in positions:
-            f.write(json.dumps(p) + "\n")
     rows = []
     for i, p in enumerate(positions):
         rows.append(evaluate_position(p, args.agents.split(","), args.rollouts,
                                       args.seed0 * 31 + i * 100003))
         print(f"[{i + 1}/{len(positions)}] {p['position_id']}", flush=True)
-    with open(os.path.join(args.out, "scores.jsonl"), "w") as f:
-        for r in rows:
-            f.write(json.dumps(r) + "\n")
     validation = perturbation_check(rows, args.rollouts)
     validation["noise_sweep"] = noise_scale_check(rows, args.rollouts)
-    with open(os.path.join(args.out, "validation.json"), "w") as f:
-        json.dump(validation, f, indent=2)
+    # Publish artifacts only after the whole run succeeds; otherwise a failed
+    # rerun into an existing directory must not mix new positions with stale
+    # scores, validation, or summary files.
+    write_jsonl(os.path.join(args.out, "positions.jsonl"), positions)
+    write_jsonl(os.path.join(args.out, "scores.jsonl"), rows)
+    atomic_write_text(os.path.join(args.out, "validation.json"), json.dumps(validation, indent=2))
     write_summary(os.path.join(args.out, "SUMMARY.md"), positions, rows, time.time() - t0, args.rollouts,
                   validation=validation)
     print(open(os.path.join(args.out, "SUMMARY.md")).read())
