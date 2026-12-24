@@ -208,6 +208,8 @@ def position_bin(pos: dict) -> tuple:
 
 def choose_diverse(rows: list[dict], n: int) -> list[dict]:
     """Cover difficulty/stage/score bins, with a soft per-game quota."""
+    if n <= 0:
+        return []
     buckets = C.defaultdict(list)
     for p in rows:
         buckets[p["bin"]].append(p)
