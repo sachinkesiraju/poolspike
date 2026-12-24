@@ -1,6 +1,6 @@
 # Poolspike diagnostic prototype
 
-8 positions, 48 noisy rollouts per action, 317.1s wall.
+8 positions, 48 noisy rollouts per action, 301.0s wall.
 Reference gap is best generated candidate value minus agent action value; negative values mean the agent beat the incomplete reference set.
 
 | agent | positions | mean value | mean ref gap ±95% | median ref gap | selection gap | execution gap | decision agree | continuation | value if continue | foul | loss | fragility |
@@ -17,7 +17,7 @@ Reference gap is best generated candidate value minus agent action value; negati
 
 ## Diagnostic-position tags
 
-- nominal_noisy_diverge: 7/8
+- nominal_noisy_diverge: 6/8
 - make_value_tradeoff: 2/8
 - fragile_reference: 1/8
 
