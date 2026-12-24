@@ -1,0 +1,2 @@
+cd bench
+../.venv/bin/python -B diagnostic.py --positions 8 --rollouts 48 --games 6 --agents greedy,lite,poolspike --out results/diagnostic_pilot
