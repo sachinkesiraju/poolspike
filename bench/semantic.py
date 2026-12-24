@@ -31,6 +31,7 @@ for p in (os.path.join(HERE, "pool8"), HERE):
 import engine  # noqa: E402
 import policy as P  # noqa: E402
 import pooltool as pt  # noqa: E402
+from pooltool.events.datatypes import AgentType  # noqa: E402
 from rl import encode as E  # noqa: E402
 from rl.env import call_to_wire  # noqa: E402
 
@@ -160,10 +161,18 @@ def _straight_object_rails(shot, ball: str) -> list[str]:
         ids = [a.id for a in e.agents]
         if e.event_type == pt.EventType.BALL_POCKET and ball in ids:
             break
-        if e.event_type != pt.EventType.BALL_LINEAR_CUSHION or ball not in ids:
+        if e.event_type != pt.EventType.BALL_LINEAR_CUSHION:
             continue
-        cushion_id = next(i for i in ids if i != ball)
-        segment = P._T.cushion_segments.linear.get(cushion_id)
+        # Ball ids and cushion ids share the same numeric namespace (for
+        # example ball "15" and right-rail segment "15"), so test participant
+        # types rather than inferring roles from unequal ids.
+        if not any(a.id == ball and a.agent_type == AgentType.BALL for a in e.agents):
+            continue
+        cushion = next((a for a in e.agents
+                        if a.agent_type == AgentType.LINEAR_CUSHION_SEGMENT), None)
+        if cushion is None:
+            continue
+        segment = P._T.cushion_segments.linear.get(cushion.id)
         if segment is None or math.dist(segment.p1[:2], segment.p2[:2]) < 0.5:
             continue  # short slanted pocket jaw, not a straight rail
         rail = P._rail_at(pos_at(e.time))
