@@ -128,6 +128,9 @@ def score_wire(turn: dict, wire: dict, rollouts: int, seed: int,
     benchmark's default stroke-noise sigmas.
     """
     P.RULES = RULES["call-shot"]
+    # Agents in the n5 family mutate poolspike_player.VNET when they act.
+    # Benchmark scoring must always use the fixed reference judge instead.
+    PP.VNET = _JUDGE.vnet
     state = E.to_state(turn)
     ctx = ctx_for(turn)
     try:
