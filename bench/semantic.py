@@ -141,6 +141,46 @@ def _stroke_params(action: dict) -> tuple[float, float, float]:
     return v, a, b
 
 
+def _straight_object_rails(shot, ball: str) -> list[str]:
+    """Straight-rail object-ball cushion contacts before it pockets.
+
+    pooltool models pocket jaws as short linear/circular cushion segments. The
+    shared route classifier ignores all near-pocket contacts so ordinary jaw
+    brushes are not labelled banks. For semantic route validation, however, a
+    rebound off a long straight rail is a bank even when it happens near the
+    pocket; only the short jaw segments should be ignored.
+    """
+    def pos_at(t):
+        sts = shot.balls[ball].history.states
+        st = min(sts, key=lambda x: abs(x.t - t))
+        return (float(st.rvw[0][0]), float(st.rvw[0][1]))
+
+    rails = []
+    for e in shot.events:
+        ids = [a.id for a in e.agents]
+        if e.event_type == pt.EventType.BALL_POCKET and ball in ids:
+            break
+        if e.event_type != pt.EventType.BALL_LINEAR_CUSHION or ball not in ids:
+            continue
+        cushion_id = next(i for i in ids if i != ball)
+        segment = P._T.cushion_segments.linear.get(cushion_id)
+        if segment is None or math.dist(segment.p1[:2], segment.p2[:2]) < 0.5:
+            continue  # short slanted pocket jaw, not a straight rail
+        rail = P._rail_at(pos_at(e.time))
+        if not rails or rails[-1] != rail:
+            rails.append(rail)
+    return rails
+
+
+def _classify_route_precise(shot, ball: str, pocket: str) -> dict:
+    info = dict(P.classify_route(shot, ball, pocket))
+    info["rails"] = _straight_object_rails(shot, ball)
+    info["route"] = ("kick" if info["cue_rails"] else "combo"
+                     if info["first"] not in (None, ball)
+                     else "bank" if info["rails"] else "direct")
+    return info
+
+
 def _route_matches(info: dict, route: str | None, rail=None, via=None) -> bool:
     """Whether the simulated physical path honors explicit route intent."""
     if route in (None, "any"):
@@ -175,11 +215,16 @@ def _centered(st: dict, ball: str, pocket: str, first: str, stroke,
                               "stroke": stroke}))
     if bas is None:
         return None
-    lo, hi, path = bas
+    lo, hi, _ = bas
+    phi = stroke[0] + (lo + hi) / 2
+    centered = (phi % 360.0, stroke[1], stroke[2], stroke[3])
+    shot = P.simulate(st, centered)
+    if shot is None:
+        return None
+    path = _classify_route_precise(shot, ball, pocket)
     if not _route_matches(path, route, rail, via):
         return None
-    phi = stroke[0] + (lo + hi) / 2
-    return ((phi % 360.0, stroke[1], stroke[2], stroke[3]), hi - lo)
+    return (centered, hi - lo)
 
 
 def _scan_centered(st: dict, ball: str, pocket: str, first: str, base_phi: float,
@@ -559,7 +604,7 @@ def infer_wire_route(turn: dict, wire: dict) -> dict:
     ball, pocket = call["ball"], call["pocket"]
     if res is None or res["pm"].get(ball) != pocket or "cue" in res["pm"]:
         return out
-    info = P.classify_route(shot, ball, pocket)
+    info = _classify_route_precise(shot, ball, pocket)
     route = info["route"]
     out["route"] = route
     if route == "kick" and len(info["cue_rails"]) == 1:
