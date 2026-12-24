@@ -347,7 +347,11 @@ def opt_score(o) -> dict:
     """Approximate action score from Poolspike's already-collected samples."""
     v = o.vector()
     meanv = float(v[PP.F["value_mean"]])
-    nominal = float(o.base[PP.F["value_nominal"]])
+    try:
+        nominal_res = P.summarize(P.simulate(o.st, o.stroke), o.st)
+        nominal = float(PP.outcome_value(o.st, o.ctx, o.call, nominal_res)[0])
+    except Exception:  # noqa: BLE001
+        nominal = float(o.base[PP.F["value_nominal"]])
     return {"invalid": None, "call_kind": o.call.get("kind"), "target": target_key(o.call),
             "value": meanv, "mean_value": meanv, "nominal_value": nominal,
             "fragility": nominal - meanv,
