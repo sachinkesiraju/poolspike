@@ -392,7 +392,10 @@ def _safety_legal(st: dict, ctx: dict, ball: str | None, stroke,
                   require_first: bool = False) -> tuple[bool, str | None]:
     call = {"kind": "safe", "ball": ball, "route": "direct" if ball else "kick",
             "stroke": stroke}
-    res = P.summarize(P.simulate(st, stroke), st)
+    shot = P.simulate(st, stroke)
+    if shot is None:
+        return False, "physics simulation failed"
+    res = P.summarize(shot, st)
     if require_first and (res is None or res.get("fc") != ball):
         return False, f"cue does not contact {ball} first"
     j = P.adjudicate(st, ctx, call, res)
@@ -430,6 +433,8 @@ def _cue_rails_before_contact(shot) -> list[str]:
 def _kick_safety_legal(st: dict, ctx: dict, rail: str, stroke) -> tuple[bool, str | None]:
     call = {"kind": "safe", "ball": None, "route": "kick", "stroke": stroke}
     shot = P.simulate(st, stroke)
+    if shot is None:
+        return False, "physics simulation failed"
     rails = _cue_rails_before_contact(shot)
     if not rails:
         return False, "cue contacts a ball before any cushion"
