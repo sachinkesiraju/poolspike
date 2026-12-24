@@ -491,10 +491,10 @@ def evaluate_position(pos: dict, agents: list[str], rollouts: int, seed: int) ->
         except Exception as e:  # noqa: BLE001
             precomputed[spec] = baseline.action(E.to_state(turn), turn["phase"], E.GROUPS[turn["my_group"]])
             errors[spec] = repr(e)
-    # Built-in agents form the frozen reference portfolio. External custom
-    # agents are deliberately excluded so they cannot make their own regret
-    # circular merely by being evaluated.
-    oracle_wires = [w for spec, w in precomputed.items() if not spec.startswith("py:")]
+    # Only fixed baseline agents form the reference portfolio. Parameterized or
+    # external agents are excluded so they cannot make their own regret circular
+    # merely by being evaluated.
+    oracle_wires = [w for spec, w in precomputed.items() if spec in ("greedy", "lite", "ev", "cc")]
     ref = reference_actions(turn, rollouts, seed + 1000, extra_wires=oracle_wires)
     rows = []
     for spec in agents:
