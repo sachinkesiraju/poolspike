@@ -265,6 +265,7 @@ def _synthetic_deep_lanes(st: dict, ball: str, pocket: str, route: str,
     bb = st["balls"][ball]
     B = (bb["x"], bb["y"])
     PKT = P.POCKETS[pocket]
+    cue = P.cue_xy(st)
     rails = [rail] if rail else list(P.RAILS)
     out = []
     for r in rails:
@@ -272,6 +273,27 @@ def _synthetic_deep_lanes(st: dict, ball: str, pocket: str, route: str,
             mp = P._mirror(PKT, r)
             K = P._rail_point(B, mp, r)
             if not K:
+                # Mirroring is degenerate when the pocket lies on the banked
+                # rail (corner jaws and side pockets). Those brush-the-rail
+                # banks have no specular rail point, but are physically real;
+                # probe a narrow fan around the direct ghost and let full
+                # simulation plus route verification decide.
+                xr = 0.0 if r == "L" else P.TX
+                yr = 0.0 if r == "B" else P.TY
+                on_rail = (abs(PKT[0] - xr) < 1e-9 if r in ("L", "R")
+                           else abs(PKT[1] - yr) < 1e-9)
+                if not on_rail:
+                    continue
+                g0 = P.ghost_ball_aim(B, PKT)
+                phi0 = math.radians(P.phi_towards(cue, g0))
+                dist = math.dist(cue, g0)
+                aims = [(cue[0] + dist * math.cos(phi0 + math.radians(da)),
+                         cue[1] + dist * math.sin(phi0 + math.radians(da)))
+                        for da in (-1.6, -1.2, -0.8, -0.4, 0.0,
+                                   0.4, 0.8, 1.2, 1.6)]
+                out.append({"ball": ball, "pocket": pocket, "first": ball,
+                            "route": "bank", "rail": r, "target": PKT,
+                            "aims": aims, "speeds": (1.8, 2.6, 3.4)})
                 continue
             g = P.ghost_ball_aim(B, mp)
             out.append({"ball": ball, "pocket": pocket, "first": ball,
