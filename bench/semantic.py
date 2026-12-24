@@ -30,6 +30,7 @@ for p in (os.path.join(HERE, "pool8"), HERE):
 
 import engine  # noqa: E402
 import policy as P  # noqa: E402
+import pooltool as pt  # noqa: E402
 from rl import encode as E  # noqa: E402
 from rl.env import call_to_wire  # noqa: E402
 
@@ -386,6 +387,37 @@ def _rail_target(rail: str, offset: float):
     return (offset * P.TX, P.TY)
 
 
+def _cue_rails_before_contact(shot) -> list[str]:
+    """Cue cushions encountered before the cue first contacts any ball."""
+    def pos_at(bid, t):
+        sts = shot.balls[bid].history.states
+        st = min(sts, key=lambda x: abs(x.t - t))
+        return (float(st.rvw[0][0]), float(st.rvw[0][1]))
+
+    rails = []
+    for e in shot.events:
+        ids = [a.id for a in e.agents]
+        if e.event_type == pt.EventType.BALL_BALL and "cue" in ids:
+            break
+        if e.event_type in (pt.EventType.BALL_LINEAR_CUSHION,
+                            pt.EventType.BALL_CIRCULAR_CUSHION) and "cue" in ids:
+            rails.append(P._rail_at(pos_at("cue", e.time)))
+    return rails
+
+
+def _kick_safety_legal(st: dict, ctx: dict, rail: str, stroke) -> tuple[bool, str | None]:
+    call = {"kind": "safe", "ball": None, "route": "kick", "stroke": stroke}
+    shot = P.simulate(st, stroke)
+    rails = _cue_rails_before_contact(shot)
+    if not rails:
+        return False, "cue contacts a ball before any cushion"
+    if rails[0] != rail:
+        return False, f"cue contacts rail {rails[0]} before requested rail {rail}"
+    res = P.summarize(shot, st)
+    j = P.adjudicate(st, ctx, call, res)
+    return bool(j["legal"]), j.get("reason")
+
+
 def compile_kick_safety(st: dict, action: dict, ctx: dict) -> dict:
     rail = str(action.get("rail", "")).upper()
     if rail not in ("L", "R", "B", "T"):
@@ -401,7 +433,7 @@ def compile_kick_safety(st: dict, action: dict, ctx: dict) -> dict:
     # different strategic target.
     for d in (0.0, 0.25, -0.25, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0):
         stroke = ((phi0 + d) % 360.0, v, a, b)
-        legal, _ = _safety_legal(st, ctx, None, stroke)
+        legal, _ = _kick_safety_legal(st, ctx, rail, stroke)
         if legal:
             return call_to_wire({"kind": "safe", "route": "kick", "stroke": stroke})
     raise SemanticError("no legal kick safety found within 2 degrees of the requested rail target")
