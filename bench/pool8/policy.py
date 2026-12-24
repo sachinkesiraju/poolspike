@@ -922,6 +922,12 @@ def _pool():
     return _POOL
 
 
+def task_simulate(job):
+    """Worker task: simulate one stroke and return its compact outcome summary."""
+    state, stroke = job
+    return summarize(simulate(state, stroke), state)
+
+
 def pmap(fn, jobs: list) -> list:
     if not jobs:
         return []
@@ -1361,7 +1367,7 @@ def _refine(state: dict, ctx: dict, cands: list[dict], rng: random.Random,
 
 
 def choose(state: dict, ctx: dict, cfg: Config = DEFAULT,
-           seed: int = 0, keep: int = 0) -> dict:
+           seed: int = 0, keep: int = 0, variant_keep: int = 0) -> dict:
     """Best call for the player to move: argmax sampled EV over every pot
     and safety the search finds. Deep routes (banks/kicks/combos) join
     whenever no direct pot reaches `cfg.deep_below`.
@@ -1419,6 +1425,13 @@ def choose(state: dict, ctx: dict, cfg: Config = DEFAULT,
         best["candidates"] = [
             {k: v for k, v in c.items() if k == "_mc" or not k.startswith("_")}
             for c in distinct[:keep]]
+    if variant_keep:
+        # Offline oracle construction needs alternate pace/spin executions of
+        # the same lane too; `candidates` intentionally keeps only distinct
+        # strategic lanes for normal agent use.
+        best["execution_candidates"] = [
+            {k: v for k, v in c.items() if k == "_mc" or not k.startswith("_")}
+            for c in ranked[:variant_keep]]
     return best
 
 

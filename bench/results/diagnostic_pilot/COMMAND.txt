@@ -1,0 +1,2 @@
+cwd: /home/ubuntu/repos/poolspike/bench
+command: /home/ubuntu/repos/poolspike/bench/../.venv/bin/python -B diagnostic.py --positions 24 --rollouts 32 --games 12 --seed0 710000 --agents greedy,lite,cc,poolspike --workers 2 --out results/diagnostic_pilot
