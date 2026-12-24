@@ -24,6 +24,7 @@ import os
 import random
 import statistics as stats
 import sys
+import tempfile
 import time
 
 import numpy as np
@@ -624,10 +625,18 @@ def noise_scale_check(rows: list[dict], rollouts: int,
 
 
 def atomic_write_text(path: str, text: str) -> None:
-    tmp = path + ".tmp"
-    with open(tmp, "w") as f:
-        f.write(text)
-    os.replace(tmp, path)
+    directory = os.path.dirname(path) or "."
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".", dir=directory)
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
 
 
 def write_jsonl(path: str, rows: list[dict]) -> None:
